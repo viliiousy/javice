@@ -330,7 +330,7 @@ const WorkoutMode = {
     const left = (S.restEnd - Date.now()) / 1000;
     if (left <= 0) { S.restEnd = 0; r.hidden = true; r.innerHTML = ''; this._end(); this.live(); return; }
     const sec = Math.ceil(left);
-    if (left < 1.5 && !document.hidden && !this._nc && !this._nr) { this._nc = 1; this._cancelNotify(); }   // 화면이 켜져 있으면 앱이 직접 울린다(두 번 울리지 않게)
+    if (left < 1.5 && !document.hidden && !this._nc) { this._nc = 1; this._cancelNote(); }   // 화면이 켜져 있으면 앱이 직접 울린다(두 번 울리지 않게)
     if (sec <= this.COUNT && sec !== this._lastTick) { this._lastTick = sec; this._tickSound(); }
     r.hidden = false;
     const pct = Math.max(0, Math.min(1, left / (S.restTot || 1)));
@@ -601,7 +601,9 @@ const WorkoutMode = {
     const B = window.Capacitor?.Plugins?.BashyNative;
     if (B && B.restSchedule && window.Capacitor?.getPlatform?.() === 'ios') {
       try { const r = await B.restSchedule({ endAt: Date.now() + sec * 1000, sound: snd }); this._nr = !!(r && r.ok); } catch (e) {}
-      if (this._nr) { this.live(); return; }
+      // 아이폰: 앱이 켜져 있을 때는 위 예약 소리가 울린다. 앱을 내려 두면 iOS 가 앱을 재우므로(백그라운드 오디오 권한은 쓰지 않는다 — App Store 2.5.4)
+      // 끝나는 시각의 알림도 함께 걸어 둔다. 화면이 켜져 있으면 끝나기 직전에 알림만 지워 두 번 울리지 않게 한다.
+      if (this._nr) this.live();
     }
     const P = typeof LocalNotify !== 'undefined' && LocalNotify.P;
     if (P) {
@@ -613,6 +615,7 @@ const WorkoutMode = {
     }
     this.live();
   },
+  _cancelNote() { const P = typeof LocalNotify !== 'undefined' && LocalNotify.P; if (P) P.cancel({ notifications: [{ id: 7997 }] }).catch(() => {}); },
   _cancelNotify() {
     const P = typeof LocalNotify !== 'undefined' && LocalNotify.P; if (P) P.cancel({ notifications: [{ id: 7997 }] }).catch(() => {});
     const B = window.Capacitor?.Plugins?.BashyNative; if (this._nr && B && B.restCancel) B.restCancel().catch(() => {});
