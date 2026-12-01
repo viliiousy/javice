@@ -461,7 +461,7 @@ const Auth = {
       FirebaseSync.init(UserStore.getUser(), CONFIG.FIREBASE_DB_URL);
       FirebaseSync._uid = user.uid; FirebaseSync._authed = true;
       App.showToast('데이터 불러오는 중...', '');
-      await FirebaseSync.load();
+      await FirebaseSync.open();
       FirebaseSync.startPolling();
     }
     await App.onAuthSuccess({ name, email: this.appleUser.email });
@@ -587,7 +587,7 @@ const Auth = {
         App.showToast('데이터 불러오는 중...', '');
         // 구글 액세스 토큰으로 Firebase에도 로그인 (실패해도 계속 진행)
         await FirebaseSync.signIn(this.accessToken);
-        const loaded = await FirebaseSync.load();
+        const loaded = await FirebaseSync.open();   // 지난번에 맞춘 뒤 바뀐 것만 받는다(없으면 통째로)
         FirebaseSync.startPolling();
         // 데려온 기록은 아직 이 브라우저에만 있다. 올려 두지 않으면 다음 기기에서 또 없다.
         if (adopted) { FirebaseSync.scheduleSave(); App.showToast(`이전 기록 ${adopted}건을 계정으로 옮겼습니다`, 'success'); }

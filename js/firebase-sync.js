@@ -19,6 +19,8 @@ const FirebaseSync = {
     this._legacyUid = normalizedUid;
     this._dbUrl     = dbUrl.replace(/\/$/, '');
     this._synced    = null;
+    this._modSeen   = null;
+    this._lastSaveTs = 0;
     this._ownerCheck(normalizedUid);
     console.log('[FB] 초기화:', this._uid);
   },
@@ -41,7 +43,7 @@ const FirebaseSync = {
     localStorage.setItem('gl_owner', id);
   },
   // 로그아웃: 비밀(키)은 이 기기에 남기지 않는다. 다시 로그인하면 계정에서 내려온다.
-  clearSecrets() { this.SECRET_KEYS.forEach(k => localStorage.removeItem(k)); },
+  clearSecrets() { this.SECRET_KEYS.forEach(k => localStorage.removeItem(k)); this.snapClear(); },
 
   // ── Firebase 인증 ───────────────────────
   // 구글 액세스 토큰으로 Firebase에도 로그인한다.
@@ -206,7 +208,8 @@ const FirebaseSync = {
       if (localStorage.getItem(k) !== String(v)) { localStorage.setItem(k, String(v)); n++; }
     });
     this._synced = synced;
-    if (remoteData._mod && typeof remoteData._mod === 'object') this._modSeen = { ...remoteData._mod };
+    this._modSeen = remoteData._mod && typeof remoteData._mod === 'object' ? { ...remoteData._mod } : (this._modSeen || {});
+    this._snapSave();
     return n;
   },
   // 바뀐 칸만 받아 합친다 — 칸마다 서버에 '바뀐 때' (_mod/칸) 를 남겨 두고, 그보다 새 칸만 가져온다.
@@ -224,9 +227,9 @@ const FirebaseSync = {
       if (ch.length > 60) return this.load();   // 너무 많이 바뀌었으면 통째로
       const vals = await Promise.all(ch.map(k => fetch(`${this._dbUrl}/users/${this._uid}/${encodeURIComponent(k)}.json${q}`).then(x => x.ok ? x.json() : undefined).catch(() => undefined)));
       const dirty = this._dirty();
-      let n = 0;
+      let n = 0, miss = 0;
       ch.forEach((k, i) => {
-        const v = vals[i]; if (v === undefined) return;   // 못 받은 칸은 다음에
+        const v = vals[i]; if (v === undefined) { miss++; return; }   // 못 받은 칸은 다음에
         this._modSeen[k] = Number(mod[k]);
         if (v === null) {   // 다른 기기에서 지운 칸
           if (!(k in dirty)) { if (localStorage.getItem(k) != null) { localStorage.removeItem(k); n++; } }
@@ -237,11 +240,79 @@ const FirebaseSync = {
         if (k in dirty) { if (dirty[k] != null && base !== sv) { const mg = this._merge3(base, dirty[k], sv); if (mg !== dirty[k]) { localStorage.setItem(k, mg); n++; } } return; }
         if (localStorage.getItem(k) !== sv) { localStorage.setItem(k, sv); n++; }
       });
-      try { const t = await fetch(`${this._dbUrl}/users/${this._uid}/_savedAt.json${q}`); if (t.ok) { const ts = parseInt(await t.json() || '0', 10); if (ts > this._lastSaveTs) this._lastSaveTs = ts; } } catch (e) {}
+      // 못 받은 칸이 있으면 '여기까지 받았다' 를 올리지 않는다 — 다음 확인 때 다시 받는다
+      if (!miss) try { const t = await fetch(`${this._dbUrl}/users/${this._uid}/_savedAt.json${q}`); if (t.ok) { const ts = parseInt(await t.json() || '0', 10); if (ts > this._lastSaveTs) this._lastSaveTs = ts; } } catch (e) {}
       console.log('[FB] 바뀐 칸만 받기:', ch.length + '칸');
+      this._snapSave();
       if (n && Object.keys(this._dirty()).length) this.scheduleSave();   // 합친 값은 다시 올린다
       return n > 0;
     } catch (e) { console.warn('[FB] 바뀐 칸 받기 실패 — 통째로:', e.message); return this.load(); }
+  },
+
+  // ── 지난번에 맞춘 상태 기억하기 ──────────────
+  // 예전엔 앱을 열 때마다 계정 기록 전체를 다시 받았다(데이터베이스 다운로드 요금의 대부분).
+  // 마지막으로 서버와 맞춘 값(_synced)·칸별 바뀐 때(_modSeen)·시각을 이 기기에 남겨 두었다가,
+  // 다음에 열 때 서버의 '마지막 저장 시각' 하나만 묻고 — 같으면 아무것도 받지 않고, 다르면 바뀐 칸만 받는다(_pull).
+  //   · 보관: IndexedDB(용량이 넉넉하다). localStorage 에는 '이 기록이 믿을 만하다' 는 표시만 둔다.
+  //   · 믿지 않는 경우 → 예전처럼 통째로 받는다: 표시가 없거나 다름(저장소가 비워짐·다른 계정), 기억한 칸의 10% 넘게 이 기기에 없음.
+  //     (기억만 남고 기기 기록이 비어 있으면 '전부 지웠다' 로 잘못 읽어 서버 기록을 지울 수 있어서다)
+  _snapKey() { return `${this._uid}|${UserStore.getUser()}`; },
+  _idb() {
+    return new Promise((res, rej) => {
+      try {
+        const r = indexedDB.open('bashy-sync', 1);
+        r.onupgradeneeded = () => { try { r.result.createObjectStore('snap'); } catch (e) {} };
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked'));
+        setTimeout(() => rej(new Error('timeout')), 2000);
+      } catch (e) { rej(e); }
+    });
+  },
+  _snapSave() {
+    clearTimeout(this._snapT);
+    this._snapT = setTimeout(async () => {
+      if (!this.ready() || !this._synced || !this._lastSaveTs) return;
+      const key = this._snapKey(), ts = this._lastSaveTs, val = { synced: { ...this._synced }, modSeen: { ...(this._modSeen || {}) }, ts };
+      try {
+        const db = await this._idb();
+        await new Promise((res, rej) => { const tx = db.transaction('snap', 'readwrite'); tx.objectStore('snap').put(val, key); tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
+        try { db.close(); } catch (e) {}
+        localStorage.setItem('gl_sync_snap', `${key}|${ts}`);
+      } catch (e) { try { localStorage.removeItem('gl_sync_snap'); } catch (x) {} }
+    }, 1200);
+  },
+  async _snapLoad() {
+    try {
+      const key = this._snapKey(), mark = localStorage.getItem('gl_sync_snap') || '';
+      if (!mark.startsWith(key + '|')) return null;
+      const db = await this._idb();
+      const v = await new Promise((res, rej) => { const q = db.transaction('snap').objectStore('snap').get(key); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+      try { db.close(); } catch (e) {}
+      if (!v || !v.synced || typeof v.synced !== 'object' || mark !== `${key}|${v.ts}`) return null;
+      const keys = Object.keys(v.synced);
+      if (!keys.length) return null;
+      const have = keys.filter(k => localStorage.getItem(k) != null).length;
+      if (have < keys.length * 0.9) return null;
+      return v;
+    } catch (e) { return null; }
+  },
+  snapClear() { clearTimeout(this._snapT); try { localStorage.removeItem('gl_sync_snap'); } catch (e) {} },
+  // 앱을 열 때: 기억이 있으면 바뀐 것만, 없으면 통째로. 돌려주는 값은 load() 와 같다(받았으면 true).
+  async open() {
+    if (!this.ready()) return false;
+    const s = await this._snapLoad();
+    if (!s) return this.load();
+    this._synced = s.synced; this._modSeen = s.modSeen || {}; this._lastSaveTs = Number(s.ts) || 0;
+    try {
+      const r = await fetch(`${this._dbUrl}/users/${this._uid}/_savedAt.json${await this._q()}`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const remoteTs = parseInt(await r.json() || '0', 10);
+      if (!remoteTs) { this._synced = null; this._modSeen = null; return this.load(); }   // 서버 기록이 없어졌다 — 처음부터
+      if (remoteTs > this._lastSaveTs) await this._pull();
+      else console.log('[FB] 바뀐 것 없음 — 받지 않음');
+    } catch (e) { console.warn('[FB] 열 때 확인 실패(오프라인?) — 이 기기 기록으로 시작:', e.message); }
+    // 지난번에 못 올리고 닫힌 변경이 있으면 지금 올린다
+    try { if (Object.keys(this._dirty()).length) this.scheduleSave(); } catch (e) {}
+    return true;
   },
 
   async load() {
@@ -301,6 +372,7 @@ const FirebaseSync = {
       realKeys.forEach(k => { if (data[k] === null) delete this._synced[k]; else this._synced[k] = data[k]; });
       if (this._modSeen) realKeys.forEach(k => { this._modSeen[k] = stamp; });
       this._retry = 0;
+      this._snapSave();
       console.log('[FB] 저장 완료,', realKeys.length + '칸, ts:', this._lastSaveTs);
     } catch(e) {
       // 실패하면 바뀐 칸은 그대로 남아 있으니 잠시 뒤 다시 올린다(오프라인·토큰 만료 등)
