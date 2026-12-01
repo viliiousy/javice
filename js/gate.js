@@ -73,28 +73,50 @@ const Gate = {
     document.getElementById('gateOv')?.remove();
     const el = document.createElement('div'); el.id = 'gateOv'; el.className = 'gate';
     const nm = esc((this._info && this._info.name) || '');
+    const codeRow = `<label class="gate-l">승인 코드<input id="gateCode" class="inp gate-code" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="운영자에게 받은 6글자"></label>`;
     const body = state === 'blocked'
       ? `<h1 class="gate-t">이용이 제한된 계정입니다</h1><p class="gate-p">운영자에게 문의해 주세요.</p>`
+      : state === 'closed'
+      ? `<h1 class="gate-t">지금은 새 가입을 받지 않습니다</h1>
+         <p class="gate-p">${esc(msg || '현재 이용자가 몰려 서버 여력이 부족합니다. 당분간 추가 사용자를 받지 않습니다.')}</p>
+         <p class="gate-p">가입이 다시 열리면 이 화면에서 바로 신청할 수 있습니다.</p>
+         <button type="button" class="gate-go" onclick="Gate.poll(true)">다시 확인</button>`
       : state === 'pending'
       ? `<h1 class="gate-t">승인을 기다리고 있습니다</h1>
-         <p class="gate-p">운영자가 확인하면 바로 쓸 수 있습니다. 승인되면 이 화면이 저절로 넘어갑니다.</p>
+         <p class="gate-p">운영자가 신청을 확인하고 승인 코드를 알려 드립니다. 받은 코드를 넣으면 바로 쓸 수 있습니다. 코드는 날마다 바뀝니다.</p>
          ${msg ? `<div class="gate-msg"><span>보낸 한마디</span>${esc(msg)}</div>` : ''}
-         <button type="button" class="gate-go" onclick="Gate.poll(true)">지금 다시 확인</button>
+         ${codeRow}
+         <button type="button" class="gate-go" onclick="Gate.useCode()">코드로 시작하기</button>
+         <button type="button" class="gate-link" onclick="Gate.poll(true)">코드 없이 승인됐는지 다시 확인</button>
          <button type="button" class="gate-link" onclick="Gate.show('none', ${JSON.stringify(msg).replace(/"/g, '&quot;')})">한마디 고쳐서 다시 보내기</button>`
       : state === 'error'
       ? `<h1 class="gate-t">서버에 연결하지 못했습니다</h1><p class="gate-p">${esc(msg)}</p>
          <button type="button" class="gate-go" onclick="location.reload()">다시 시도</button>`
       : `<h1 class="gate-t">가입 신청</h1>
-         <p class="gate-p">지금은 운영자가 승인한 분만 쓸 수 있습니다. 누구인지 알 수 있게 한마디 남겨 주세요.</p>
+         <p class="gate-p">지금은 운영자가 승인한 분만 쓸 수 있습니다. 누구인지 알 수 있게 한마디 남겨 주세요. 신청을 보내면 운영자가 승인 코드를 알려 드립니다.</p>
          <label class="gate-l">이름<input id="gateName" class="inp" maxlength="40" value="${nm}" placeholder="이름"></label>
          <label class="gate-l">한마디<textarea id="gateMsg" class="inp" rows="3" maxlength="200" placeholder="예: 민우 친구 지훈입니다. 운동 기록 쓰려고요">${esc(msg || '')}</textarea></label>
-         <button type="button" class="gate-go" onclick="Gate.request()">가입 신청 보내기</button>`;
+         <button type="button" class="gate-go" onclick="Gate.request()">가입 신청 보내기</button>
+         <details class="gate-have"><summary>이미 승인 코드를 받았습니다</summary>${codeRow}
+           <button type="button" class="gate-go" onclick="Gate.useCode()">코드로 시작하기</button></details>`;
     el.innerHTML = `<div class="gate-box"><div class="gate-logo">b<i>.</i></div>${body}
       <p class="gate-who">${esc(this._email(this._info))}</p>
       <button type="button" class="gate-link" onclick="Auth.logout()">다른 계정으로 로그인</button></div>`;
     document.body.appendChild(el);
     clearInterval(this._pt);
-    if (state === 'pending') this._pt = setInterval(() => { if (!document.hidden) this.poll(); }, 30000);
+    if (state === 'pending' || state === 'closed') this._pt = setInterval(() => { if (!document.hidden) this.poll(); }, state === 'closed' ? 120000 : 30000);
+  },
+  // 운영자에게 받은 승인 코드로 바로 들어간다
+  async useCode() {
+    const code = (document.getElementById('gateCode')?.value || '').trim();
+    if (code.replace(/[^a-zA-Z0-9]/g, '').length !== 6) { App.showToast('승인 코드 6글자를 넣어 주세요', 'error'); return; }
+    const name = document.getElementById('gateName')?.value.trim() || '', msg = document.getElementById('gateMsg')?.value.trim() || '';
+    try {
+      const j = await this.call('gate', { code, name, msg });
+      if (j.state === 'approved') return this._enter();
+      if (j.state === 'closed') { this.state = 'closed'; this.show('closed', j.msg || ''); return; }
+      App.showToast(j.codeErr || '승인 코드가 맞지 않습니다', 'error');
+    } catch (e) { App.showToast('확인하지 못했습니다: ' + (e.message || e), 'error'); }
   },
   async request() {
     const name = document.getElementById('gateName')?.value.trim() || '', msg = document.getElementById('gateMsg')?.value.trim() || '';
@@ -111,7 +133,7 @@ const Gate = {
     try {
       const j = await this.call('gate');
       if (j.state === 'approved') return this._enter();
-      if (manual) App.showToast('아직 승인 전입니다');
+      if (manual) App.showToast(j.state === 'closed' ? '아직 새 가입을 받지 않고 있습니다' : '아직 승인 전입니다');
       if (j.state !== this.state) { this.state = j.state; this.show(j.state, j.msg || ''); }
     } catch (e) { if (manual) App.showToast('확인하지 못했습니다', 'error'); }
   },
@@ -194,13 +216,20 @@ const Admin = {
     });
     const act = (u, op, label, cls = '') => `<button type="button" class="adm-b ${cls}" onclick="Admin.act('${op}','${esc(u.uid)}','${esc(u.name || u.email).replace(/'/g, '')}')">${label}</button>`;
     if (this.tab === 'req') {
-      const P = U.filter(u => u.status === 'pending');
-      b.innerHTML = P.length ? P.map(u => `<div class="adm-card">
+      const P = U.filter(u => u.status === 'pending'), g = d.signup || {};
+      // 오늘의 승인 코드(자정에 바뀜) · 가입 닫기
+      const head = `<div class="adm-code">
+          <div class="adm-code-l"><span>오늘의 승인 코드 · ${esc(String(g.day || '').slice(5).replace('-', '/'))} · 자정에 바뀝니다</span><b class="num">${esc(g.code || '—')}</b></div>
+          <button type="button" class="adm-b pri" onclick="Admin.copyCode()">복사</button></div>
+        <div class="adm-close${g.closed ? ' on' : ''}">
+          <div><b>${g.closed ? '새 가입을 닫아 두었습니다' : '새 가입을 받는 중입니다'}</b><span>${g.closed ? '가입하려는 사람에게는 “서버 여력이 부족해 추가 사용자를 받지 않는다”는 안내만 보입니다. 이미 승인된 사람은 그대로 씁니다.' : '신청한 사람에게 위 코드를 알려 주면, 그 사람이 코드를 넣고 바로 시작합니다.'}</span></div>
+          <button type="button" class="adm-b${g.closed ? ' pri' : ' bad'}" onclick="Admin.setClosed(${g.closed ? 'false' : 'true'})">${g.closed ? '가입 다시 열기' : '가입 닫기'}</button></div>`;
+      b.innerHTML = head + (P.length ? P.map(u => `<div class="adm-card">
           <div class="adm-h"><b>${esc(Admin.title(u))}</b><i>${this._ago(u.at)}</i></div>
           <span class="adm-id">${Admin.idLine(u)}</span>${u.note ? `<span class="adm-note">${esc(u.note)}</span>` : ''}
           <p class="adm-msg">${u.msg ? esc(u.msg) : '<span class="pg-note">한마디 없음</span>'}</p>
           <div class="adm-acts"><button type="button" class="adm-b" onclick="Admin.memo('${esc(u.uid)}')">메모</button>${act(u, 'reject', '거절')}${act(u, 'approve', '승인', 'pri')}</div></div>`).join('')
-        : '<p class="pg-note">기다리는 신청이 없습니다.</p>';
+        : '<p class="pg-note">기다리는 신청이 없습니다.</p>');
       return;
     }
     if (this.tab === 'users') {
@@ -225,6 +254,16 @@ const Admin = {
       <div class="adm-h2">많이 쓴 기능 · 최근 7일(누른 횟수)</div>
       ${cats.length ? cats.map(([k, n]) => `<div class="adm-cat"><span>${esc(k)}</span><em><i style="width:${Math.round(n / cmax * 100)}%"></i></em><b class="num">${n}</b></div>`).join('') : '<p class="pg-note">아직 모인 기록이 없습니다.</p>'}
       <p class="pg-note">가입은 ${s.open ? '누구나 가능(열림)' : '운영자 승인제'}입니다. 사용량은 앱이 몇 분마다 기능별 횟수만 보냅니다(내용은 보내지 않음).</p>`;
+  },
+  async copyCode() {
+    const c = this.data?.signup?.code || ''; if (!c) return;
+    try { await navigator.clipboard.writeText(c); App.showToast(`승인 코드 ${c} 를 복사했습니다`, 'success'); }
+    catch (e) { App.showToast(`승인 코드: ${c}`, ''); }
+  },
+  async setClosed(on) {
+    if (on && !confirm('새 가입을 닫을까요?\n가입하려는 사람은 신청도 코드 입력도 할 수 없고, 서버 여력이 부족하다는 안내만 봅니다. 이미 승인된 사람은 그대로 씁니다.')) return;
+    try { this.data = await Gate.call('adm', { op: 'closed', on: !!on }); this.paint(); App.showToast(on ? '새 가입을 닫았습니다' : '새 가입을 다시 열었습니다', 'success'); }
+    catch (e) { App.showToast('바꾸지 못했습니다: ' + (e.message || e), 'error'); }
   },
   // 운영자 메모 · 별칭(예: '민우', '민우 회사 동료') — 목록에서 이름 대신 별칭이 먼저 보인다
   memo(uid) {

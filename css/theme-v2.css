@@ -871,6 +871,25 @@ html.dark .wxf-h{ background:#EEF3F8; }
 .gate-go{ height:52px; border:0; border-radius:12px; background:var(--accent); color:var(--accent-fg, #fff); font:inherit; font-size:16px; font-weight:600; cursor:pointer; }
 .gate-link{ border:0; background:none; color:var(--text3); font:inherit; font-size:13px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; padding:4px 0; align-self:flex-start; }
 .gate-who{ font-size:12px; color:var(--text3); margin:8px 0 0; }
+/* 승인 코드 입력 · 운영자 화면의 오늘 코드 */
+.gate-code{ font-family:var(--v2-num, 'Space Grotesk'); font-size:24px !important; font-weight:600; letter-spacing:.24em; text-transform:uppercase; text-align:center; height:56px; }
+.gate-code::placeholder{ font-family:inherit; font-size:14px; font-weight:400; letter-spacing:0; text-transform:none; }
+.gate-have{ display:flex; flex-direction:column; gap:16px; }
+.gate-have summary{ font-size:13px; color:var(--text3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; list-style:none; }
+.gate-have summary::-webkit-details-marker{ display:none; }
+.gate-have[open]{ gap:16px; }
+.gate-have[open] > *{ margin-top:16px; }
+.gate-have[open] .gate-go{ width:100%; }
+.adm-code{ display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px; border:1px solid var(--border); border-radius:12px; margin-bottom:8px; }
+.adm-code-l{ display:flex; flex-direction:column; gap:4px; min-width:0; }
+.adm-code-l span{ font-size:12px; color:var(--text3); }
+.adm-code-l b{ font-size:32px; font-weight:700; letter-spacing:.16em; line-height:1.1; color:var(--text); }
+.adm-close{ display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px; border:1px solid var(--border); border-radius:12px; margin-bottom:16px; }
+.adm-close > div{ display:flex; flex-direction:column; gap:4px; min-width:0; }
+.adm-close b{ font-size:14px; font-weight:600; }
+.adm-close span{ font-size:12px; line-height:1.5; color:var(--text3); }
+.adm-close.on{ border-color:var(--accent); }
+.adm-close .adm-b{ flex:none; }
 
 /* ── 운영자 관리 ─────────────────────────────── */
 .adm-dot{ position:relative; }
