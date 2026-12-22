@@ -323,6 +323,7 @@ p{margin:0}
 .wx .t{font-family:var(--serif);font-weight:900;font-size:3rem;line-height:1.1;margin:8px 0 4px;color:var(--ai)}
 .wx .t i{font-style:normal;font-size:1.25rem;color:var(--mute);font-weight:700}
 .wx .c{font-size:.9rem}
+.wx .s{font-size:.75rem;color:var(--mute);margin-top:6px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:32px}
 .two ul{margin:0;padding-left:1.2em}
 .two li{margin-bottom:8px}
@@ -511,7 +512,7 @@ p{margin:0}
       <div><span>영사안전콜센터 (24시간)</span><b class="num">+82-2-3210-0404</b></div>
     </div>
     <p class="addr">호텔 주소 · 〒848-0041 佐賀県伊万里市新天町字浜ノ浦549-17 (Central Hotel Imari, Saga)</p>
-    <p class="src">날씨 예보: Open-Meteo (CC BY 4.0). 사진 출처: Wikimedia Commons. 긴린코 안개(Tzu-hsun Hsu, CC BY-SA 4.0), 긴린코 호숫가(Rick888chen, CC BY-SA 4.0), 가마도 지옥(Suicasmo, CC BY-SA 4.0), 다자이후 텐만구(Jakub Hałun, CC BY-SA 4.0), 다케오 녹나무(そらみみ, CC BY-SA 4.0), 다케오 시립 도서관(Asacyan, CC BY-SA 3.0), 오카와치야마(STA3816, CC BY-SA 3.0), 마메다마치(Asturio Cantabrio, CC BY-SA 4.0), 후쿠오카 타워(Steffen Flor, CC BY-SA 4.0). 원본을 잘라 썼습니다. 사진은 다른 계절에 찍힌 것이라 12월 풍경과 다를 수 있습니다.</p>
+    <p class="src">날씨 예보: 일본 기상청(気象庁) 예보 자료, 보조로 Open-Meteo (CC BY 4.0). 사진 출처: Wikimedia Commons. 긴린코 안개(Tzu-hsun Hsu, CC BY-SA 4.0), 긴린코 호숫가(Rick888chen, CC BY-SA 4.0), 가마도 지옥(Suicasmo, CC BY-SA 4.0), 다자이후 텐만구(Jakub Hałun, CC BY-SA 4.0), 다케오 녹나무(そらみみ, CC BY-SA 4.0), 다케오 시립 도서관(Asacyan, CC BY-SA 3.0), 오카와치야마(STA3816, CC BY-SA 3.0), 마메다마치(Asturio Cantabrio, CC BY-SA 4.0), 후쿠오카 타워(Steffen Flor, CC BY-SA 4.0). 원본을 잘라 썼습니다. 사진은 다른 계절에 찍힌 것이라 12월 풍경과 다를 수 있습니다.</p>
   </div>
 </footer>
 
@@ -693,42 +694,94 @@ p{margin:0}
     return{show:function(){if(who==='all'){box.hidden=true;shown=null;return}box.hidden=false;if(shown!==who){shown=who;load(who)}}};
   })();
   draw();pull();
-  // 날씨 — 페이지를 열 때마다 Open-Meteo 예보(키 없이 쓰는 공개 API)로 다시 채운다. 실패하면 마지막으로 받은 값, 그것도 없으면 적어 둔 값 그대로.
+  // 날씨 — 페이지를 열 때마다 새로 받는다. 날씨·강수확률·기온은 일본 기상청 공식 예보(현별 JSON, 주간 + 단기)를 쓰고,
+  // 기상청 주간예보에 아직 없는 날과 고지대인 유후인 기온만 Open-Meteo 지점 예보로 채운다. 실패하면 마지막으로 받은 값.
   (function(){
-    var WK='kyushu-trip-wx',P=[['이마리·다케오',33.2646,129.8803],['유후인·벳푸',33.2655,131.3567],['다자이후·후쿠오카',33.5215,130.5349],['사가 공항',33.1497,130.3022]],
+    var WK='kyushu-trip-wx2',JMA='https://www.jma.go.jp/bosai/forecast/data/forecast/',
+        // [표시 이름, 위도, 경도, 기상청 현 코드, 단기예보 지역 순번, 단기예보 기온 지점, 기온을 지점 예보로 쓸지]
+        P=[['이마리·다케오',33.2646,129.8803,'410000',1,'伊万里',0],['유후인·벳푸',33.2655,131.3567,'440000',0,'',1],['다자이후·후쿠오카',33.5215,130.5349,'400000',0,'福岡',0],['사가 공항',33.1497,130.3022,'410000',0,'佐賀',0]],
         D=['2026-12-27','2026-12-28','2026-12-29','2026-12-30'],W=['일','월','화','수'];
-    function txt(c){return c===0?'맑음':c<=2?'구름 조금':c===3?'흐림':c<=48?'안개':c<=57?'이슬비':c<=65?'비':c<=67?'진눈깨비':c<=77?'눈':c<=82?'소나기':c<=86?'눈':'뇌우'}
-    function wet(c){return c>=51&&c<=67||c>=80&&c<=82||c>=95}
-    function snowy(c){return c>=71&&c<=77||c===85||c===86}
+    var JT={100:'맑음',101:'맑고 가끔 구름',102:'맑고 한때 비',104:'맑고 한때 눈',110:'맑은 뒤 가끔 구름',111:'맑은 뒤 흐림',112:'맑은 뒤 한때 비',114:'맑은 뒤 비',115:'맑은 뒤 한때 눈',117:'맑은 뒤 눈',
+      200:'흐림',201:'흐리고 가끔 맑음',202:'흐리고 한때 비',203:'흐리고 가끔 비',204:'흐리고 한때 눈',205:'흐리고 가끔 눈',210:'흐린 뒤 가끔 맑음',211:'흐린 뒤 맑음',212:'흐린 뒤 한때 비',214:'흐린 뒤 비',215:'흐린 뒤 한때 눈',217:'흐린 뒤 눈',260:'흐리고 한때 눈 또는 비',270:'흐리고 가끔 눈 또는 비',
+      300:'비',301:'비 가끔 맑음',302:'비 가끔 그침',303:'비 가끔 눈',311:'비 온 뒤 맑음',313:'비 온 뒤 흐림',314:'비 온 뒤 가끔 눈',315:'비 온 뒤 눈',400:'눈',401:'눈 가끔 맑음',402:'눈 가끔 그침',403:'눈 가끔 비',411:'눈 온 뒤 맑음',413:'눈 온 뒤 흐림',414:'눈 온 뒤 비'};
+    function jtxt(c){c=+c;return JT[c]||['','맑음','흐림','비','눈'][Math.floor(c/100)]||'예보 확인 필요'}
+    // 기상청 코드로 눈·비 여부: 4xx 는 눈, 눈이 섞이는 코드, 3xx 는 비, 비가 섞이는 코드
+    function jsnow(c){c=+c;return c>=400||[104,105,115,116,117,204,205,215,216,217,260,270,303,314,315].indexOf(c)>=0}
+    function jrain(c){c=+c;return c>=300&&c<400||[102,103,112,113,114,202,203,212,213,214].indexOf(c)>=0}
+    function otxt(c){return c===0?'맑음':c<=2?'구름 조금':c===3?'흐림':c<=48?'안개':c<=57?'이슬비':c<=65?'비':c<=67?'진눈깨비':c<=77?'눈':c<=82?'소나기':c<=86?'눈':'뇌우'}
+    function num(v){return v===''||v==null||isNaN(+v)?null:+v}
     function r(v){return Math.round(v)}
+    // 기상청 JSON 한 현에서 날짜 하나를 뽑는다. 단기예보(더 가깝고 지역이 잘게 나뉨)가 있으면 그것이 주간예보를 덮는다.
+    function jma(j,date,sub,city){
+      var o={},i,k,ts,a;
+      try{
+        var wk=j[1].timeSeries;i=-1;wk[0].timeDefines.forEach(function(t,n){if(t.indexOf(date)===0)i=n});
+        if(i>=0){a=wk[0].areas[0];if(a.weatherCodes[i])o.code=a.weatherCodes[i];o.pop=num(a.pops[i]);o.rel=a.reliabilities&&a.reliabilities[i]||'';
+          a=wk[1].areas[0];o.lo=num(a.tempsMin[i]);o.hi=num(a.tempsMax[i])}
+      }catch(e){}
+      try{
+        ts=j[0].timeSeries;
+        ts[0].timeDefines.forEach(function(t,n){if(t.indexOf(date)===0){var c=(ts[0].areas[sub]||ts[0].areas[0]).weatherCodes[n];if(c){o.code=c;o.rel=''}}});
+        var pp=null;ts[1].timeDefines.forEach(function(t,n){if(t.indexOf(date)===0){var v=num((ts[1].areas[sub]||ts[1].areas[0]).pops[n]);if(v!=null)pp=Math.max(pp==null?0:pp,v)}});
+        if(pp!=null)o.pop=pp;
+        if(city){a=null;ts[2].areas.forEach(function(x){if(x.area.name===city)a=x});
+          if(a){var lo=null,hi=null;ts[2].timeDefines.forEach(function(t,n){if(t.indexOf(date)!==0)return;if(t.indexOf('T00:')>0)lo=num(a.temps[n]);else hi=num(a.temps[n])});
+            if(lo!=null&&hi!=null&&lo<hi){o.lo=lo;o.hi=hi}else if(hi!=null&&o.hi==null)o.hi=hi}}
+      }catch(e){}
+      o.at=j[0]&&j[0].reportDatetime||'';
+      return o;
+    }
     function show(d){
-      var cells=document.getElementById('wx').children,cold=null,snow=[],rain=[];
+      var cells=document.getElementById('wx').children,cold=null,snow=[],rain=[],fill=[];
       for(var i=0;i<4;i++){
-        var x=d.days[i];if(!x)return;
+        var x=d.days[i];
         cells[i].textContent='';
         cells[i].appendChild(el('div','d',D[i].slice(5).replace('-','.')+' '+W[i]+' · '+P[i][0]));
+        if(!x){cells[i].appendChild(el('div','t','미정'));cells[i].appendChild(el('div','c','예보 발표 전'));cells[i].appendChild(el('div','s','발표되면 자동으로 채워집니다'));continue}
         var t=el('div','t num',r(x.hi)+'° '),lo=el('i',null,'/ '+r(x.lo)+'°');t.appendChild(lo);cells[i].appendChild(t);
-        cells[i].appendChild(el('div','c',txt(x.c)+(x.pp!=null?', 강수확률 '+x.pp+'%':'')+(x.sn>=0.5?', 적설 '+x.sn.toFixed(1)+'cm':'')));
+        cells[i].appendChild(el('div','c',x.w+(x.pop!=null?', 강수확률 '+x.pop+'%':'')));
+        cells[i].appendChild(el('div','s',x.src+(x.rel?' · 신뢰도 '+x.rel:'')));
         if(!cold||x.lo<cold.lo)cold={lo:x.lo,i:i};
-        if(snowy(x.c))snow.push(+D[i].slice(8)+'일');else if(wet(x.c))rain.push(+D[i].slice(8)+'일');
+        if(x.snow)snow.push(+D[i].slice(8)+'일');else if(x.rain)rain.push(+D[i].slice(8)+'일');
+        if(!x.off)fill.push(+D[i].slice(8)+'일');
       }
-      var at=new Date(d.at),e=d.eve||[];
-      document.getElementById('wxcap').textContent='최고 / 최저 기온. Open-Meteo 예보로 페이지를 열 때마다 자동으로 새로 받습니다. '+(at.getMonth()+1)+'월 '+at.getDate()+'일 '+('0'+at.getHours()).slice(-2)+':'+('0'+at.getMinutes()).slice(-2)+' 기준.'+
-        (e.length===2?' 숙소가 있는 이마리는 28일 '+r(e[0].hi)+'° / '+r(e[0].lo)+'° '+txt(e[0].c)+', 29일 '+r(e[1].hi)+'° / '+r(e[1].lo)+'° '+txt(e[1].c)+'입니다.':'');
+      var at=new Date(d.at),e=d.eve||[],ja=d.jat?new Date(d.jat):null;
+      document.getElementById('wxcap').textContent='최고 / 최저 기온. 일본 기상청 공식 예보를 페이지를 열 때마다 자동으로 새로 받습니다'+(ja?' (기상청 '+(ja.getMonth()+1)+'월 '+ja.getDate()+'일 '+ja.getHours()+'시 발표)':'')+'. '+
+        (at.getMonth()+1)+'월 '+at.getDate()+'일 '+('0'+at.getHours()).slice(-2)+':'+('0'+at.getMinutes()).slice(-2)+' 조회. 신뢰도는 기상청이 매긴 것으로 A가 가장 높고 C는 바뀔 수 있다는 뜻입니다.'+
+        (fill.length?' '+fill.join(', ')+'은 기상청 주간예보에 아직 없어 임시로 Open-Meteo 예보를 보여 주며, 발표되면 자동으로 바뀝니다.':'')+
+        (e.length===2&&e[0]&&e[1]?' 숙소가 있는 이마리는 28일 '+r(e[0].hi)+'° / '+r(e[0].lo)+'° '+e[0].w+', 29일 '+r(e[1].hi)+'° / '+r(e[1].lo)+'° '+e[1].w+'입니다.':'');
+      if(!cold)return;
       document.getElementById('wxsay').textContent='가장 추운 때는 '+(+D[cold.i].slice(8))+'일 '+P[cold.i][0].split('·')[0]+'의 아침으로 '+r(cold.lo)+'℃ 예보입니다. '+
         (snow.length?'눈 예보는 '+snow.join(', ')+'. ':'')+(rain.length?'비 예보는 '+rain.join(', ')+'. ':'')+(!snow.length&&!rain.length?'눈이나 비 예보는 없습니다. ':'')+
         (cold.lo<=3?'한겨울 서울 외출 복장으로 준비하십시오.':'쌀쌀한 초겨울 복장에 겉옷을 챙기십시오.');
     }
     try{var c=JSON.parse(localStorage.getItem(WK)||'null');if(c&&c.days&&c.days.length===4)show(c)}catch(e){}
-    fetch('https://api.open-meteo.com/v1/forecast?latitude='+P.map(function(p){return p[1]}).join(',')+'&longitude='+P.map(function(p){return p[2]}).join(',')+
-      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum&timezone=Asia%2FTokyo&start_date='+D[0]+'&end_date='+D[3])
-      .then(function(x){if(!x.ok)throw 0;return x.json()}).then(function(a){
-        function pick(loc,i){var q=a[loc].daily;if(q.temperature_2m_max[i]==null||q.temperature_2m_min[i]==null)throw 0;
-          return{hi:q.temperature_2m_max[i],lo:q.temperature_2m_min[i],c:q.weather_code[i],pp:q.precipitation_probability_max[i],sn:q.snowfall_sum[i]||0}}
-        var d={at:Date.now(),days:[pick(0,0),pick(1,1),pick(2,2),pick(3,3)],eve:[pick(0,1),pick(0,2)]};
+    function get(u){return fetch(u,{cache:'no-store'}).then(function(x){if(!x.ok)throw 0;return x.json()}).catch(function(){return null})}
+    var codes=[];P.forEach(function(p){if(codes.indexOf(p[3])<0)codes.push(p[3])});
+    Promise.all([get('https://api.open-meteo.com/v1/forecast?latitude='+P.map(function(p){return p[1]}).join(',')+'&longitude='+P.map(function(p){return p[2]}).join(',')+
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&start_date='+D[0]+'&end_date='+D[3])]
+      .concat(codes.map(function(c){return get(JMA+c+'.json')}))).then(function(res){
+        var om=res[0],J={};codes.forEach(function(c,n){J[c]=res[n+1]});
+        function pt(loc,i){try{var q=om[loc].daily;if(q.temperature_2m_max[i]==null)return null;return{hi:q.temperature_2m_max[i],lo:q.temperature_2m_min[i],c:q.weather_code[i],pop:q.precipitation_probability_max[i]}}catch(e){return null}}
+        var jat='';
+        function one(loc,i){
+          var p=P[loc],j=J[p[3]]?jma(J[p[3]],D[i],p[4],p[5]):{},o=pt(loc,i),x={};
+          if(j.code){x.w=jtxt(j.code);x.snow=jsnow(j.code);x.rain=jrain(j.code);x.pop=j.pop!=null?j.pop:(o?o.pop:null);x.rel=j.rel||'';x.off=1;x.src='일본 기상청';if(j.at>jat)jat=j.at}
+          else if(o){x.w=otxt(o.c);x.snow=o.c>=71&&o.c<=77||o.c>=85&&o.c<=86;x.rain=!x.snow&&o.c>=51;x.pop=o.pop;x.src='Open-Meteo (임시)'}
+          else return null;
+          if(p[6]&&o){x.hi=o.hi;x.lo=o.lo;if(x.off)x.src='날씨는 기상청, 기온은 유후인 지점 예보'}
+          else{x.hi=j.hi!=null?j.hi:(o?o.hi:null);x.lo=j.lo!=null?j.lo:(o?o.lo:null);if(p[6]&&x.off)x.src='일본 기상청 (기온은 오이타 시내 기준, 유후인은 더 춥습니다)'}
+          return x.hi==null||x.lo==null?null:x;
+        }
+        var d={at:Date.now(),days:[one(0,0),one(1,1),one(2,2),one(3,3)],eve:[one(0,1),one(0,2)]};d.jat=jat;
+        var old=null;try{old=JSON.parse(localStorage.getItem(WK)||'null')}catch(e){}
+        // 이번에 못 받은 날은 지난번에 받은 값을 그대로 둔다. 하나도 못 받았으면 화면을 건드리지 않는다.
+        if(old&&old.days)d.days=d.days.map(function(x,n){return x||old.days[n]||null});
+        if(old&&old.eve)d.eve=d.eve.map(function(x,n){return x||old.eve[n]||null});
+        if(!d.days.some(function(x){return x}))return;
         try{localStorage.setItem(WK,JSON.stringify(d))}catch(e){}
         show(d);
-      }).catch(function(){});
+      });
   })();
   (function(){var d=Math.ceil((new Date('2026-12-27T00:00:00+09:00')-Date.now())/864e5),e=document.getElementById('dday');e.textContent=d>0?'출발 D-'+d:(d>-4?'여행 '+(1-d)+'일차':'');})();
   setInterval(function(){if(!document.hidden)pull()},8000);
