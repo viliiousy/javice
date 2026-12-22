@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>규슈 사가 가족여행 계획서</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* 콘셉트: 쇼와 시대 철도 여행 팸플릿과 기차 시각표. 8px 단위, 왼쪽 정렬, 남색 한 가지에 주홍 도장 한 점. 인쇄물 느낌이라 밝은 테마 하나만 씁니다. */
+:root{color-scheme:light;--paper:#f0f0ec;--white:#fbfbf9;--ink:#16223a;--ai:#1d2f4f;--mute:#5e6676;--rule:#c9ccd0;--shu:#cf3f2b;
+--serif:"Noto Serif KR","Nanum Myeongjo",serif;--sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.7;word-break:keep-all;-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%}
+h1,h2,h3{font-family:var(--serif);margin:0;text-wrap:balance;line-height:1.25}
+p{margin:0}
+.wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+.num{font-variant-numeric:tabular-nums}
+.sec{padding-top:72px}
+.sec-head{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:16px;border-top:2px solid var(--ink);padding-top:16px;margin-bottom:32px}
+.sec-head .k{font-family:var(--serif);font-weight:900;color:var(--shu);font-size:1.75rem;line-height:1}
+.sec-head h2{font-size:1.75rem;font-weight:900}
+:focus-visible{outline:2px solid var(--shu);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{position:relative;display:grid;grid-template-columns:1fr 88px;background:var(--ai);color:#fff;min-height:560px}
+.hero .pic{position:relative;overflow:hidden}
+.hero .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%}
+.hero .pic::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(12,20,36,.86) 0%,rgba(12,20,36,.3) 46%,rgba(12,20,36,0) 70%)}
+.hero .txt{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:0 40px 40px;max-width:820px}
+.hero .date{font-family:var(--serif);font-weight:700;letter-spacing:.14em;font-size:.95rem;display:flex;gap:16px;align-items:center}
+.hero .date::before{content:"";width:40px;height:2px;background:var(--shu)}
+.hero h1{font-size:clamp(2.25rem,7vw,4.5rem);font-weight:900;letter-spacing:-.01em;margin:16px 0}
+.hero .lead{font-size:1.05rem;max-width:34em;opacity:.92}
+.hero .spine{writing-mode:vertical-rl;font-family:var(--serif);font-weight:900;font-size:1.75rem;letter-spacing:.32em;display:flex;align-items:center;justify-content:space-between;padding:32px 0}
+.hero .spine small{font-size:.8rem;letter-spacing:.3em;font-weight:500;opacity:.75}
+.hero .seal{writing-mode:horizontal-tb;width:48px;height:48px;border-radius:50%;background:var(--shu);display:grid;place-items:center;font-size:1.15rem;letter-spacing:0}
+.credit{font-size:.75rem;color:var(--mute);padding:8px 0 0}
+@media (max-width:640px){.hero{grid-template-columns:1fr 56px;min-height:480px}.hero .txt{padding:0 20px 28px}.hero .spine{font-size:1.25rem;padding:20px 0}.hero .seal{width:36px;height:36px;font-size:.95rem}}
+</style>
+<header class="hero">
+  <div class="pic">
+    <img src="/trip/img/hero.jpg" alt="아침 안개가 깔린 유후인 긴린코 호수와 뒤편의 산">
+    <div class="txt">
+      <div class="date num">2026.12.27 SUN — 12.30 WED</div>
+      <h1>규슈 사가·이마리<br>가족여행 계획서</h1>
+      <p class="lead">부모님, 누나와 함께 떠나는 3박 4일. 사가 공항으로 들어가 이마리의 온천 호텔에서 사흘을 묵으며 다케오, 유후인, 다자이후를 돌아봅니다.</p>
+    </div>
+  </div>
+  <div class="spine" aria-hidden="true"><span class="seal">旅</span><span>佐賀・伊万里</span><small>三泊四日</small></div>
+</header>
+<div class="wrap"><p class="credit">사진: 유후인 긴린코 호수. 2일차에 들르는 곳입니다.</p></div>
+
+<style>
+.ticket{display:grid;grid-template-columns:1.1fr 1fr 1fr;background:var(--white);border:1px solid var(--ink);margin-top:40px}
+.ticket>div{padding:24px}
+.ticket>div+div{border-left:1px dashed var(--ink)}
+.ticket .meet{background:var(--shu);color:#fff;border-right:0}
+.ticket .lab{font-size:.75rem;font-weight:600;letter-spacing:.14em}
+.ticket .big{font-family:var(--serif);font-weight:900;font-size:2.5rem;line-height:1.1;margin:8px 0}
+.ticket .leg{display:flex;align-items:baseline;gap:12px;font-family:var(--serif);font-weight:900;font-size:1.75rem;line-height:1.2;margin:8px 0;flex-wrap:wrap}
+.ticket .leg i{font-style:normal;font-size:1rem;color:var(--shu)}
+.ticket .leg small{font-family:var(--sans);font-size:.75rem;font-weight:600;color:var(--mute);display:block;letter-spacing:.1em}
+.ticket p{font-size:.9rem}
+.ticket .fl p{color:var(--mute)}
+@media (max-width:820px){.ticket{grid-template-columns:1fr}.ticket>div+div{border-left:0;border-top:1px dashed var(--ink)}}
+</style>
+<div class="wrap">
+  <section class="ticket" aria-label="집합과 항공편">
+    <div class="meet">
+      <div class="lab">집합 · 12월 27일 일요일</div>
+      <div class="big num">05:55</div>
+      <p><b>인천공항 제1여객터미널 3층</b><br>1번 출입문(A카운터 옆) 하나투어 21~24 테이블</p>
+    </div>
+    <div class="fl">
+      <div class="lab">가는 편 · 12.27 · TW285</div>
+      <div class="leg num"><span><small>인천 ICN</small>08:25</span><i>→</i><span><small>사가 HSG</small>09:50</span></div>
+      <p>트리니티항공(구 티웨이) · 위탁 1인 15kg · 기내식 유료</p>
+    </div>
+    <div class="fl">
+      <div class="lab">오는 편 · 12.30 · TW286</div>
+      <div class="leg num"><span><small>사가 HSG</small>10:50</span><i>→</i><span><small>인천 ICN</small>12:20</span></div>
+      <p>수요일 낮 인천 제1터미널 도착</p>
+    </div>
+  </section>
+</div>
+
+<style>
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:0 32px;margin:0}
+.facts div{border-top:1px solid var(--rule);padding:16px 0 24px}
+.facts dt{font-size:.75rem;font-weight:600;letter-spacing:.12em;color:var(--mute)}
+.facts dd{margin:4px 0 0;font-family:var(--serif);font-weight:700;font-size:1.2rem;line-height:1.35}
+.facts small{display:block;font-family:var(--sans);font-weight:400;font-size:.85rem;color:var(--mute);line-height:1.5;margin-top:4px}
+@media (max-width:820px){.facts{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:440px){.facts{grid-template-columns:1fr}}
+</style>
+<div class="wrap sec">
+  <div class="sec-head"><span class="k num">01</span><h2>한눈에 보기</h2></div>
+  <dl class="facts">
+    <div><dt>숙소 · 3박 (예정)</dt><dd>센트럴 호텔 이마리<small>JR 이마리역 도보 1분, 온천 대욕장</small></dd></div>
+    <div><dt>객실</dt><dd>3개<small>2인 1실 1개와 1인실 2개, 세미더블 12㎡</small></dd></div>
+    <div><dt>현지 현금 지불</dt><dd class="num">16,000엔<small>가이드·기사 경비 1인 4,000엔 × 4명</small></dd></div>
+    <div><dt>환전</dt><dd class="num">24만 엔<small>식사와 입장료 대부분이 포함이라 넉넉합니다</small></dd></div>
+    <div><dt>여행사</dt><dd>하나투어 패키지<small>인솔자 동행, 출발 2~3일 전 배정</small></dd></div>
+    <div><dt>식사</dt><dd>저녁 2회만 자유식<small>1일차와 3일차, 1인 1,000엔씩 지급</small></dd></div>
+    <div><dt>쇼핑</dt><dd>면세점 1회<small>3일차 후쿠오카 시내</small></dd></div>
+    <div><dt>입국 준비</dt><dd>VJW 등록 완료<small>4명 모두, QR코드만 저장하면 됩니다</small></dd></div>
+  </dl>
+</div>
+
+<style>
+.line{overflow-x:auto;padding:4px 0 8px}
+.line ol{list-style:none;margin:0;padding:0;display:flex;min-width:880px}
+.line li{flex:1;position:relative;padding-top:64px;text-align:left}
+.line li::before{content:"";position:absolute;left:0;right:0;top:39px;height:2px;background:var(--ink)}
+.line li:last-child::before{right:calc(100% - 16px)}
+.line li::after{content:"";position:absolute;left:0;top:32px;width:16px;height:16px;border-radius:50%;background:var(--paper);border:2px solid var(--ink)}
+.line li.stay::after{background:var(--shu);border-color:var(--shu)}
+.line b{display:block;font-family:var(--serif);font-weight:900;font-size:1.05rem}
+.line span{font-family:var(--serif);color:var(--mute);font-size:.9rem;letter-spacing:.1em}
+.line em{position:absolute;top:0;left:0;font-style:normal;font-size:.8rem;font-weight:600;letter-spacing:.12em;color:var(--shu)}
+.line-note{font-size:.9rem;color:var(--mute);margin-top:16px}
+</style>
+<div class="wrap sec">
+  <div class="sec-head"><span class="k num">02</span><h2>노선도</h2></div>
+  <div class="line">
+    <ol>
+      <li><em>1일차</em><b>사가 공항</b><span>佐賀</span></li>
+      <li><b>다케오</b><span>武雄</span></li>
+      <li class="stay"><b>이마리</b><span>伊万里</span></li>
+      <li><em>2일차</em><b>벳푸</b><span>別府</span></li>
+      <li><b>유후인</b><span>湯布院</span></li>
+      <li><b>히타</b><span>日田</span></li>
+      <li><em>3일차</em><b>다자이후</b><span>太宰府</span></li>
+      <li><b>후쿠오카</b><span>福岡</span></li>
+    </ol>
+  </div>
+  <p class="line-note">주홍색 역이 숙소입니다. 매일 저녁 이마리로 돌아와 묵고, 4일차 아침에 사가 공항으로 갑니다.</p>
+</div>
+
+<style>
+.day{display:grid;grid-template-columns:160px 1fr;gap:40px;padding:48px 0;border-top:1px solid var(--rule)}
+.day:first-of-type{border-top:0;padding-top:0}
+.day .no{position:sticky;top:24px;align-self:start}
+.day .no b{display:block;font-family:var(--serif);font-weight:900;font-size:5.5rem;line-height:.9;color:var(--ai)}
+.day .no span{display:block;font-family:var(--serif);font-weight:700;letter-spacing:.12em;margin-top:12px}
+.day .no small{display:block;color:var(--mute);font-size:.85rem}
+.day h3{font-size:1.5rem;font-weight:900;margin-bottom:8px}
+.day .meal{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:.85rem;color:var(--mute);margin-bottom:24px}
+.day .meal b{color:var(--ink);font-weight:600}
+.day .meal .self b{color:var(--shu)}
+.pics{display:grid;gap:8px;margin-bottom:8px}
+.pics.a{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}
+.pics.a figure:first-child{grid-row:1/3}
+.pics.b{grid-template-columns:1.4fr 1fr}
+.pics figure{margin:0;position:relative;overflow:hidden;background:var(--rule);min-height:160px}
+.pics img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.pics.a{height:440px}.pics.b{height:400px}
+.pics figcaption{position:absolute;left:0;bottom:0;background:var(--ai);color:#fff;font-family:var(--serif);font-weight:700;font-size:.85rem;padding:4px 12px}
+.tt{list-style:none;margin:24px 0 0;padding:0}
+.tt li{display:grid;grid-template-columns:32px minmax(120px,200px) 1fr;gap:16px;padding:12px 0;border-bottom:1px solid var(--rule);align-items:baseline}
+.tt li:first-child{border-top:2px solid var(--ink)}
+.tt .i{font-family:var(--serif);font-weight:700;color:var(--mute);font-size:.9rem}
+.tt b{font-family:var(--serif);font-weight:700;font-size:1.05rem}
+.tt span{color:var(--mute);font-size:.95rem}
+.tt .t{color:var(--shu);font-weight:600}
+.memo{margin-top:24px;padding-left:16px;border-left:3px solid var(--shu);font-size:.95rem;max-width:42em}
+@media (max-width:820px){.day{grid-template-columns:1fr;gap:16px}.day .no{position:static;display:flex;align-items:baseline;gap:16px}.day .no b{font-size:3.5rem}.day .no span{margin:0}.pics.a,.pics.b{height:auto;grid-template-columns:1fr 1fr;grid-template-rows:none}.pics.a figure:first-child{grid-row:auto;grid-column:1/3}.pics figure{aspect-ratio:4/3;min-height:0}.pics.a figure:first-child{aspect-ratio:16/10}.tt li{grid-template-columns:24px 1fr;gap:4px 12px}.tt span{grid-column:2}}
+</style>
+<div class="wrap sec">
+  <div class="sec-head"><span class="k num">03</span><h2>일자별 일정표</h2></div>
+
+  <article class="day">
+    <div class="no"><b>1</b><span>12.27 일</span><small>인천 · 다케오 · 이마리</small></div>
+    <div>
+      <h3>녹나무 숲과 도자기 마을</h3>
+      <div class="meal"><span>조식 <b>없음</b></span><span>중식 <b>포함</b></span><span class="self">석식 <b>자유식 · 1인 1,000엔 지급</b></span></div>
+      <div class="pics a">
+        <figure><img src="/trip/img/takeo.jpg" alt="숲속에 선 다케오 신사의 거대한 녹나무"><figcaption>다케오 신사 녹나무</figcaption></figure>
+        <figure><img src="/trip/img/library.jpg" alt="벽돌 외벽에 한자로 이름이 적힌 다케오 시립 도서관"><figcaption>다케오 시립 도서관</figcaption></figure>
+        <figure><img src="/trip/img/okawachi.jpg" alt="벽돌 굴뚝이 선 오카와치야마의 돌길 골목"><figcaption>오카와치야마</figcaption></figure>
+      </div>
+      <ol class="tt">
+        <li><span class="i">1</span><b>인천공항 T1</b><span><span class="t num">05:55 집합, 08:25 출발</span></span></li>
+        <li><span class="i">2</span><b>사가 공항</b><span><span class="t num">09:50 도착</span>, 입국 후 전용 버스로 다케오 이동</span></li>
+        <li><span class="i">3</span><b>케이슈엔</b><span>일본식 정원 관람과 다도 체험 (포함)</span></li>
+        <li><span class="i">4</span><b>점심</b><span>현지식</span></li>
+        <li><span class="i">5</span><b>다케오 신사</b><span>다케오에서 가장 오래된 신사, 수령 3,000년 녹나무</span></li>
+        <li><span class="i">6</span><b>다케오 시립 도서관</b><span>복합문화공간으로 꾸민 도서관</span></li>
+        <li><span class="i">7</span><b>오카와치야마</b><span>300년 역사의 도자기 마을 자유 산책</span></li>
+        <li><span class="i">8</span><b>센트럴 호텔 이마리</b><span>체크인, 호텔 주변에서 자유 저녁, 온천</span></li>
+      </ol>
+      <p class="memo">새벽 3~4시에 일어나는 날이라 부모님 체력 소모가 가장 큽니다. 저녁은 가이드 없이 가족끼리 먹으니 호텔 근처 식당을 미리 한두 곳 봐 두시면 편합니다. 오카와치야마는 언덕길이라 힘드시면 입구 쪽만 둘러보셔도 됩니다.</p>
+    </div>
+  </article>
+
+  <article class="day">
+    <div class="no"><b>2</b><span>12.28 월</span><small>벳푸 · 유후인 · 히타</small></div>
+    <div>
+      <h3>지옥온천과 안개 낀 호수</h3>
+      <div class="meal"><span>조식 <b>호텔식</b></span><span>중식 <b>포함</b></span><span>석식 <b>포함</b></span></div>
+      <div class="pics a">
+        <figure><img src="/trip/img/kamado.jpg" alt="김이 피어오르는 하늘색 온천 연못과 붉은 난간"><figcaption>벳푸 가마도 지옥</figcaption></figure>
+        <figure><img src="/trip/img/kinrin.jpg" alt="물안개가 낀 긴린코 호수와 호숫가 건물"><figcaption>유후인 긴린코</figcaption></figure>
+        <figure><img src="/trip/img/mameda.jpg" alt="기와지붕과 검은 목조 상가가 늘어선 마메다마치 거리"><figcaption>히타 마메다마치</figcaption></figure>
+      </div>
+      <ol class="tt">
+        <li><span class="i">1</span><b>호텔 조식</b><span>식사 후 벳푸로 이동</span></li>
+        <li><span class="i">2</span><b>벳푸 가마도 지옥</b><span>벳푸 지옥온천 중 가장 유명한 곳</span></li>
+        <li><span class="i">3</span><b>점심</b><span>유후인에서 현지식</span></li>
+        <li><span class="i">4</span><b>유후인</b><span>유노츠보 거리 산책, 상점과 간식, 긴린코 호수</span></li>
+        <li><span class="i">5</span><b>히타</b><span>지온노타키 폭포, 에도 시대 거리 마메다마치</span></li>
+        <li><span class="i">6</span><b>저녁</b><span>현지식</span></li>
+        <li><span class="i">7</span><b>센트럴 호텔 이마리</b><span>복귀 후 온천</span></li>
+      </ol>
+      <p class="memo">규슈를 가로질러 왕복하는 날이라 버스 이동이 가장 깁니다. 목베개와 멀미약을 챙기고, 유후인은 이번 일정에서 가장 추운 곳이니 방한을 단단히 하십시오. 간식값으로 쓸 엔화 현금이 있으면 좋습니다.</p>
+    </div>
+  </article>
+
+  <article class="day">
+    <div class="no"><b>3</b><span>12.29 화</span><small>다자이후 · 후쿠오카</small></div>
+    <div>
+      <h3>학문의 신사와 바닷가 타워</h3>
+      <div class="meal"><span>조식 <b>호텔식</b></span><span>중식 <b>포함</b></span><span class="self">석식 <b>자유식 · 1인 1,000엔 지급</b></span></div>
+      <div class="pics b">
+        <figure><img src="/trip/img/dazaifu.jpg" alt="붉은 기둥과 큰 지붕의 다자이후 텐만구 본전"><figcaption>다자이후 텐만구</figcaption></figure>
+        <figure><img src="/trip/img/tower.jpg" alt="해 질 녘 하늘을 배경으로 선 유리 외벽의 후쿠오카 타워"><figcaption>후쿠오카 타워</figcaption></figure>
+      </div>
+      <ol class="tt">
+        <li><span class="i">1</span><b>호텔 조식</b><span>식사 후 다자이후로 이동</span></li>
+        <li><span class="i">2</span><b>다자이후 텐만구</b><span>학문의 신을 모신 신사, 참배길에서 우메가에 모찌</span></li>
+        <li><span class="i">3</span><b>면세점</b><span>후쿠오카 시내 1회 방문</span></li>
+        <li><span class="i">4</span><b>점심</b><span>현지식</span></li>
+        <li><span class="i">5</span><b>모모치 해변·후쿠오카 타워</b><span>해변 산책, 타워는 외관만 관람</span></li>
+        <li><span class="i">6</span><b>라라포트 후쿠오카</b><span>자유 쇼핑과 자유 저녁 식사</span></li>
+        <li><span class="i">7</span><b>센트럴 호텔 이마리</b><span>복귀 후 온천</span></li>
+      </ol>
+      <p class="memo">쇼핑은 이날 몰아서 하시면 됩니다. 라라포트에서는 집합 시각과 장소를 사진으로 찍어 두고, 부모님과 따로 다닐 경우 연락 방법을 정해 두십시오. 연말이라 다자이후는 붐빌 수 있습니다.</p>
+    </div>
+  </article>
+
+  <article class="day">
+    <div class="no"><b>4</b><span>12.30 수</span><small>이마리 · 사가 · 인천</small></div>
+    <div>
+      <h3>아침 먹고 바로 귀국</h3>
+      <div class="meal"><span>조식 <b>호텔식</b></span><span>중식 <b>없음</b></span><span>석식 <b>없음</b></span></div>
+      <ol class="tt" style="margin-top:0">
+        <li><span class="i">1</span><b>호텔 조식</b><span>체크아웃 후 사가 공항으로 이동</span></li>
+        <li><span class="i">2</span><b>사가 공항</b><span>출국 수속, <span class="t num">10:50 출발</span></span></li>
+        <li><span class="i">3</span><b>인천공항 T1</b><span><span class="t num">12:20 도착</span></span></li>
+      </ol>
+      <p class="memo">관광 없이 바로 귀국합니다. 짐은 전날 밤에 싸 두고, 보조배터리와 노트북이 위탁 가방에 들어가지 않았는지 확인하십시오.</p>
+    </div>
+  </article>
+</div>
+
+<style>
+.wx{display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--ink);border-bottom:1px solid var(--rule)}
+.wx div{padding:24px 16px 24px 0}
+.wx div+div{border-left:1px solid var(--rule);padding-left:24px}
+.wx .d{font-size:.8rem;font-weight:600;color:var(--mute)}
+.wx .t{font-family:var(--serif);font-weight:900;font-size:3rem;line-height:1.1;margin:8px 0 4px;color:var(--ai)}
+.wx .t i{font-style:normal;font-size:1.25rem;color:var(--mute);font-weight:700}
+.wx .c{font-size:.9rem}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:32px}
+.two ul{margin:0;padding-left:1.2em}
+.two li{margin-bottom:8px}
+.cap{font-size:.8rem;color:var(--mute);margin-top:8px}
+@media (max-width:820px){.wx{grid-template-columns:1fr 1fr}.wx div:nth-child(3){border-left:0;padding-left:0}.wx div:nth-child(n+3){border-top:1px solid var(--rule)}.two{grid-template-columns:1fr;gap:16px}.wx .t{font-size:2.25rem}}
+</style>
+<div class="wrap sec">
+  <div class="sec-head"><span class="k num">04</span><h2>날씨와 옷차림</h2></div>
+  <div class="wx">
+    <div><div class="d">12.27 일 · 이마리·다케오</div><div class="t num">7° <i>/ 0°</i></div><div class="c">눈, 강수확률 60%</div></div>
+    <div><div class="d">12.28 월 · 유후인·벳푸</div><div class="t num">5° <i>/ -3°</i></div><div class="c">흐림, 강수확률 40%</div></div>
+    <div><div class="d">12.28 월 · 이마리 복귀</div><div class="t num">10° <i>/ 2°</i></div><div class="c">비, 강수확률 60%</div></div>
+    <div><div class="d">12.29 화 ~ 30 수</div><div class="t">미정</div><div class="c">출발 전날 다시 확인</div></div>
+  </div>
+  <p class="cap">최고 / 최저 기온. 웨더뉴스 예보, 12월 21일 조회.</p>
+  <div class="two">
+    <p>문자에 적힌 평균기온(9~13℃)보다 훨씬 춥습니다. 도착일 이마리는 0℃까지 내려가고, 유후인은 낮에도 5℃ 안팎입니다. 한겨울 서울 외출 복장으로 준비하십시오.</p>
+    <ul>
+      <li>패딩이나 두꺼운 코트, 안에는 얇은 옷 여러 겹</li>
+      <li>목도리, 장갑, 모자, 핫팩</li>
+      <li>밑창이 미끄럽지 않은 운동화</li>
+      <li>접이식 우산 인원수대로</li>
+    </ul>
+  </div>
+</div>
+
+<style>
+.todo{list-style:none;margin:0;padding:0;counter-reset:n}
+.todo li{counter-increment:n;display:grid;grid-template-columns:48px 200px 1fr;gap:16px;padding:16px 0;border-bottom:1px solid var(--rule);align-items:baseline}
+.todo li::before{content:counter(n,decimal-leading-zero);font-family:var(--serif);font-weight:900;color:var(--shu)}
+.todo b{font-family:var(--serif);font-weight:700;font-size:1.05rem}
+.todo span{color:var(--mute);font-size:.95rem}
+@media (max-width:820px){.todo li{grid-template-columns:40px 1fr;gap:4px 8px}.todo span{grid-column:2}}
+</style>
+<div class="wrap sec">
+  <div class="sec-head"><span class="k num">05</span><h2>출발 전 확인할 것</h2></div>
+  <ol class="todo">
+    <li><b>QR코드 저장</b><span>Visit Japan Web 등록은 4명 모두 끝났습니다. 한 명씩 QR코드를 스크린샷으로 저장해 각자 휴대폰에 보내 두십시오. 사가 공항에서는 종이 입국카드를 쓸 수도 있으니 인솔자 안내를 따르면 됩니다.</span></li>
+    <li><b>부모님 객실 침대</b><span>기본 객실은 침대 1개인 세미더블입니다. 트윈룸 변경은 1인 1박 3만 원 추가로 안내되어 있으니, 필요하면 하나투어에 문의하십시오.</span></li>
+    <li><b>예약 상품 확인</b><span>트립스토어 링크의 상품(코드 TWX, 10:10 출발)과 문자로 받은 예약(코드 TWU, 08:25 출발)이 다릅니다. 이 계획서는 문자 기준입니다.</span></li>
+    <li><b>여행자보험</b><span>패키지에 포함된 보험이 있는지, 부모님 보장 한도가 충분한지 확인하고 부족하면 추가 가입하십시오.</span></li>
+    <li><b>인천공항까지 이동</b><span>05:55 집합이라 대중교통 첫차로는 맞추기 어려울 수 있습니다. 자차, 택시, 심야 공항버스 중 미리 정해 두십시오.</span></li>
+    <li><b>확정 일정표</b><span>항공 시간과 호텔은 변동될 수 있습니다. 출발 2~3일 전 인솔자 배정과 함께 오는 확정 일정표로 다시 확인하십시오.</span></li>
+  </ol>
+</div>
+
+<style>
+.prog{display:flex;align-items:baseline;gap:24px;margin-bottom:32px;flex-wrap:wrap}
+.prog .n{font-family:var(--serif);font-weight:900;font-size:3rem;line-height:1;color:var(--ai)}
+.prog .n small{font-size:1.25rem;color:var(--mute)}
+.prog .bar{flex:1;min-width:160px;height:4px;background:var(--rule);align-self:center}
+.prog .bar i{display:block;height:100%;width:0;background:var(--shu);transition:width .3s}
+.prog button{font:inherit;font-size:.85rem;background:none;border:1px solid var(--ink);color:var(--ink);padding:6px 16px;cursor:pointer}
+.prog button:hover{background:var(--ink);color:var(--paper)}
+.sync{font-size:.85rem;color:var(--mute);margin:-16px 0 32px}
+.sync.off{color:var(--shu)}
+.cl{columns:2;column-gap:48px}
+.cl fieldset{break-inside:avoid;border:0;border-top:2px solid var(--ink);margin:0 0 32px;padding:0;min-width:0}
+.cl legend{font-family:var(--serif);font-weight:900;font-size:1.1rem;padding:0 12px 0 0;float:left;width:100%;margin:12px 0 4px}
+.cl label{clear:both;display:grid;grid-template-columns:24px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule);cursor:pointer;align-items:start}
+.cl input{appearance:none;-webkit-appearance:none;width:20px;height:20px;margin:3px 0 0;border:1.5px solid var(--ink);background:var(--white);display:grid;place-items:center;cursor:pointer}
+.cl input:checked{background:var(--shu);border-color:var(--shu)}
+.cl input:checked::after{content:"";width:10px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translateY(-1px)}
+.cl small{display:block;color:var(--mute);font-size:.85rem;line-height:1.5}
+.cl input:checked+span{color:var(--mute)}
+.cl input:checked+span>:not(small),.cl input:checked+span{text-decoration:line-through;text-decoration-color:var(--rule)}
+.cl input:checked+span small{text-decoration:none}
+@media (max-width:820px){.cl{columns:1}}
+</style>
+<div class="wrap sec" id="checklist">
+  <div class="sec-head"><span class="k num">06</span><h2>준비물 체크리스트</h2></div>
+  <div class="prog"><div class="n num"><span id="done">0</span><small> / <span id="total">0</span></small></div><div class="bar"><i id="bar"></i></div><button type="button" id="reset">처음 상태로 되돌리기</button></div>
+  <p class="sync" id="sync" role="status">체크 상태를 불러오는 중입니다.</p>
+  <div class="cl" id="cl">
+    <fieldset><legend>서류와 돈</legend>
+      <label><input type="checkbox" id="c-passport"><span>여권 4개<small>만료일 확인</small></span></label>
+      <label><input type="checkbox" id="c-copy"><span>여권 사본과 여권 사진 2장<small>분실 대비, 여권과 다른 가방에</small></span></label>
+      <label><input type="checkbox" id="c-yen" checked><span>환전 24만 엔</span></label>
+      <label><input type="checkbox" id="c-guide"><span>가이드·기사 경비 16,000엔 봉투에 분리</span></label>
+      <label><input type="checkbox" id="c-card" checked><span>해외 결제 카드 (VISA·마스터)</span></label>
+      <label><input type="checkbox" id="c-ins"><span>여행자보험 확인<small>증권은 휴대폰에 저장</small></span></label>
+      <label><input type="checkbox" id="c-share"><span>예약 문자와 비상연락처 가족 공유</span></label>
+    </fieldset>
+    <fieldset><legend>입국 준비</legend>
+      <label><input type="checkbox" id="c-vjw" checked><span>Visit Japan Web 4명 등록</span></label>
+      <label><input type="checkbox" id="c-qr"><span>QR코드 4명분 스크린샷<small>각자 휴대폰에 보내 두기</small></span></label>
+      <label><input type="checkbox" id="c-addr"><span>호텔 이름과 주소 메모<small>종이 입국카드 대비</small></span></label>
+      <label><input type="checkbox" id="c-pen"><span>볼펜 1~2자루</span></label>
+    </fieldset>
+    <fieldset><legend>가방</legend>
+      <label><input type="checkbox" id="c-bag" checked><span>캐리어 3개</span></label>
+      <label><input type="checkbox" id="c-weight"><span>위탁 가방 1인 15kg 이내로 무게 재기</span></label>
+      <label><input type="checkbox" id="c-fold"><span>쇼핑 짐용 접이식 보조가방</span></label>
+      <label><input type="checkbox" id="c-day"><span>관광용 작은 배낭이나 크로스백</span></label>
+    </fieldset>
+    <fieldset><legend>전자기기</legend>
+      <label><input type="checkbox" id="c-batt"><span>보조배터리 2개<small>기내 가방에만, 1인 2개까지, 기내 사용·충전 금지</small></span></label>
+      <label><input type="checkbox" id="c-laptop"><span>노트북과 충전기<small>기내 가방</small></span></label>
+      <label><input type="checkbox" id="c-charger"><span>휴대폰 충전기 4개, 멀티탭</span></label>
+      <label><input type="checkbox" id="c-plug"><span>돼지코 2~3개<small>일본은 100V, 납작한 2구</small></span></label>
+      <label><input type="checkbox" id="c-esim"><span>eSIM 4명분 또는 로밍<small>부모님 휴대폰 eSIM 지원 여부 확인</small></span></label>
+    </fieldset>
+    <fieldset><legend>옷과 세면</legend>
+      <label><input type="checkbox" id="c-coat"><span>패딩, 목도리, 장갑, 모자, 핫팩</span></label>
+      <label><input type="checkbox" id="c-shoes"><span>미끄럽지 않은 운동화, 두꺼운 양말</span></label>
+      <label><input type="checkbox" id="c-under"><span>속옷·양말 4일분, 잠옷</span></label>
+      <label><input type="checkbox" id="c-umb"><span>접이식 우산 4개</span></label>
+      <label><input type="checkbox" id="c-razor"><span>수동 면도기, 면도 크림<small>위탁 가방에</small></span></label>
+      <label><input type="checkbox" id="c-skin"><span>선크림, 로션, 립밤, 핸드크림<small>100ml 넘는 액체는 위탁 가방에</small></span></label>
+    </fieldset>
+    <fieldset><legend>약</legend>
+      <label><input type="checkbox" id="c-med"><span>밴드, 소독약, 소화제, 감기약</span></label>
+      <label><input type="checkbox" id="c-motion"><span>멀미약, 진통제, 파스</span></label>
+      <label><input type="checkbox" id="c-daily"><span>부모님 평소 드시는 약<small>여유 있게, 기내 가방에</small></span></label>
+    </fieldset>
+    <fieldset><legend>출발 전날 (12.26)</legend>
+      <label><input type="checkbox" id="c-wx"><span>날씨 예보 다시 확인</span></label>
+      <label><input type="checkbox" id="c-final"><span>인솔자 연락처와 확정 일정표 확인</span></label>
+      <label><input type="checkbox" id="c-ride"><span>공항 이동 수단 확정, 알람 설정</span></label>
+      <label><input type="checkbox" id="c-full"><span>휴대폰과 보조배터리 완충</span></label>
+    </fieldset>
+  </div>
+</div>
+
+<style>
+.tips{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;margin:0}
+.tips div{border-top:1px solid var(--rule);padding:16px 0 24px}
+.tips dt{font-family:var(--serif);font-weight:700;font-size:1.05rem}
+.tips dd{margin:4px 0 0;color:var(--mute);font-size:.95rem}
+@media (max-width:820px){.tips{grid-template-columns:1fr}}
+</style>
+<div class="wrap sec">
+  <div class="sec-head"><span class="k num">07</span><h2>현지에서 알아 둘 것</h2></div>
+  <dl class="tips">
+    <div><dt>온천</dt><dd>수영복 없이 들어가며, 탕에 들어가기 전에 몸을 먼저 씻습니다. 문신이 크면 입욕이 제한될 수 있습니다.</dd></div>
+    <div><dt>부모님 온천</dt><dd>추운 날 뜨거운 탕에 오래 계시면 어지러울 수 있으니 짧게 여러 번, 전후로 물을 드시게 하십시오.</dd></div>
+    <div><dt>현금</dt><dd>반드시 현금으로 나가는 돈은 가이드·기사 경비 16,000엔뿐입니다. 유후인과 다자이후 노점은 현금만 받는 곳이 많습니다.</dd></div>
+    <div><dt>객실</dt><dd>12㎡라 캐리어 펼 공간이 좁습니다. 3박을 같은 호텔에서 묵으니 첫날 짐을 풀어 두시면 편합니다.</dd></div>
+    <div><dt>캐리어 파손</dt><dd>수하물을 찾은 자리에서 바로 항공사 확인서를 받아야 보험 접수가 됩니다.</dd></div>
+    <div><dt>귀국 면세 한도</dt><dd>해외 구매 물품 합계가 800달러를 넘으면 관세가 붙을 수 있습니다.</dd></div>
+  </dl>
+</div>
+
+<style>
+.foot{background:var(--ai);color:#fff;margin-top:96px;padding:56px 0 40px}
+.foot h2{font-size:1.5rem;font-weight:900;margin-bottom:24px}
+.tel{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.tel span{display:block;font-size:.8rem;opacity:.75}
+.tel b{font-family:var(--serif);font-weight:700;font-size:1.25rem}
+.foot .addr{margin-top:32px;padding-top:24px;border-top:1px solid rgba(255,255,255,.25);font-size:.9rem}
+.foot .src{margin-top:24px;font-size:.75rem;opacity:.7;line-height:1.7}
+@media (max-width:820px){.tel{grid-template-columns:1fr 1fr}}
+</style>
+<footer class="foot">
+  <div class="wrap">
+    <h2>연락처</h2>
+    <div class="tel">
+      <div><span>상품 문의 (평일 09~18시)</span><b class="num">02-731-0467</b></div>
+      <div><span>하나투어 인천공항 사무소</span><b class="num">032-743-7500</b></div>
+      <div><span>하나투어 본사 (평일 09~18시)</span><b class="num">1577-1233</b></div>
+      <div><span>센트럴 호텔 이마리</span><b class="num">+81-955-22-0880</b></div>
+    </div>
+    <p class="addr">호텔 주소 · 〒848-0041 佐賀県伊万里市新天町字浜ノ浦549-17 (Central Hotel Imari, Saga)</p>
+    <p class="src">사진 출처: Wikimedia Commons. 긴린코 안개(Tzu-hsun Hsu, CC BY-SA 4.0), 긴린코 호숫가(Rick888chen, CC BY-SA 4.0), 가마도 지옥(Suicasmo, CC BY-SA 4.0), 다자이후 텐만구(Jakub Hałun, CC BY-SA 4.0), 다케오 녹나무(そらみみ, CC BY-SA 4.0), 다케오 시립 도서관(Asacyan, CC BY-SA 3.0), 오카와치야마(STA3816, CC BY-SA 3.0), 마메다마치(Asturio Cantabrio, CC BY-SA 4.0), 후쿠오카 타워(Steffen Flor, CC BY-SA 4.0). 원본을 잘라 썼습니다. 사진은 다른 계절에 찍힌 것이라 12월 풍경과 다를 수 있습니다.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var KEY='kyushu-trip-checklist-v1',API='/api/trip';
+  var boxes=[].slice.call(document.querySelectorAll('#cl input[type=checkbox]'));
+  var defaults={};boxes.forEach(function(b){defaults[b.id]=b.checked});
+  var syncEl=document.getElementById('sync'),busy=0;
+  function draw(){
+    var done=boxes.filter(function(b){return b.checked}).length;
+    document.getElementById('done').textContent=done;
+    document.getElementById('total').textContent=boxes.length;
+    document.getElementById('bar').style.width=(done/boxes.length*100)+'%';
+  }
+  function cache(){
+    var s={};boxes.forEach(function(b){s[b.id]=b.checked});
+    try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}
+  }
+  function say(ok){
+    syncEl.className='sync'+(ok?'':' off');
+    syncEl.textContent=ok?'모든 기기에 같은 체크 상태가 보입니다.':'서버에 연결되지 않아 이 기기에만 저장했습니다. 연결되면 다시 맞춥니다.';
+  }
+  // 서버 상태 = 기본값 위에 서버에 저장된 항목을 덮은 것
+  function apply(items){
+    boxes.forEach(function(b){b.checked=(b.id in items)?!!items[b.id]:defaults[b.id]});
+    cache();draw();
+  }
+  function call(body){
+    var o=body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'};
+    return fetch(API,o).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()});
+  }
+  function pull(){
+    if(busy)return;
+    call().then(function(d){if(!busy){apply(d.items||{});say(true)}}).catch(function(){say(false)});
+  }
+  var saved=null;
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+  if(saved)boxes.forEach(function(b){if(b.id in saved)b.checked=!!saved[b.id]});
+  draw();pull();
+  document.getElementById('cl').addEventListener('change',function(e){
+    var b=e.target;if(!b||b.type!=='checkbox')return;
+    cache();draw();busy++;
+    call({id:b.id,on:b.checked}).then(function(d){busy--;if(!busy)apply(d.items||{});say(true)}).catch(function(){busy--;say(false)});
+  });
+  document.getElementById('reset').addEventListener('click',function(){
+    boxes.forEach(function(b){b.checked=defaults[b.id]});cache();draw();busy++;
+    call({reset:1}).then(function(d){busy--;if(!busy)apply(d.items||{});say(true)}).catch(function(){busy--;say(false)});
+  });
+  setInterval(function(){if(!document.hidden)pull()},8000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)pull()});
+})();
+</script>
+</body>
+</html>
