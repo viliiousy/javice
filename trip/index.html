@@ -331,15 +331,15 @@ p{margin:0}
 </style>
 <div class="wrap sec" id="weather">
   <div class="sec-head"><span class="k num">04</span><h2>날씨와 옷차림</h2></div>
-  <div class="wx">
+  <div class="wx" id="wx">
     <div><div class="d">12.27 일 · 이마리·다케오</div><div class="t num">6° <i>/ 0°</i></div><div class="c">눈, 강수확률 60%</div></div>
     <div><div class="d">12.28 월 · 유후인·벳푸</div><div class="t num">6° <i>/ -4°</i></div><div class="c">흐림, 강수확률 40%</div></div>
     <div><div class="d">12.29 화 · 다자이후·후쿠오카</div><div class="t num">8° <i>/ 3°</i></div><div class="c">흐림, 강수확률 40%</div></div>
     <div><div class="d">12.30 수 · 사가 공항</div><div class="t">미정</div><div class="c">예보 범위 밖, 전날 확인</div></div>
   </div>
-  <p class="cap">최고 / 최저 기온. 웨더뉴스 예보, 12월 22일 조회. 숙소가 있는 이마리의 저녁은 28일 11° / 2° 비, 29일 9° / 4° 흐림입니다.</p>
+  <p class="cap" id="wxcap">최고 / 최저 기온. 웨더뉴스 예보, 12월 22일 조회. 숙소가 있는 이마리의 저녁은 28일 11° / 2° 비, 29일 9° / 4° 흐림입니다.</p>
   <div class="two">
-    <p>문자에 적힌 평균기온(9~13℃)보다 훨씬 춥습니다. 도착 전날과 도착일에 규슈 북부에 눈 예보가 있고, 유후인은 아침에 영하 4℃까지 내려갑니다. 29일부터는 조금 풀립니다. 한겨울 서울 외출 복장으로 준비하십시오.</p>
+    <p id="wxsay">문자에 적힌 평균기온(9~13℃)보다 훨씬 춥습니다. 도착 전날과 도착일에 규슈 북부에 눈 예보가 있고, 유후인은 아침에 영하 4℃까지 내려갑니다. 29일부터는 조금 풀립니다. 한겨울 서울 외출 복장으로 준비하십시오.</p>
     <ul>
       <li>패딩이나 두꺼운 코트, 안에는 얇은 옷 여러 겹</li>
       <li>목도리, 장갑, 모자, 핫팩</li>
@@ -511,7 +511,7 @@ p{margin:0}
       <div><span>영사안전콜센터 (24시간)</span><b class="num">+82-2-3210-0404</b></div>
     </div>
     <p class="addr">호텔 주소 · 〒848-0041 佐賀県伊万里市新天町字浜ノ浦549-17 (Central Hotel Imari, Saga)</p>
-    <p class="src">사진 출처: Wikimedia Commons. 긴린코 안개(Tzu-hsun Hsu, CC BY-SA 4.0), 긴린코 호숫가(Rick888chen, CC BY-SA 4.0), 가마도 지옥(Suicasmo, CC BY-SA 4.0), 다자이후 텐만구(Jakub Hałun, CC BY-SA 4.0), 다케오 녹나무(そらみみ, CC BY-SA 4.0), 다케오 시립 도서관(Asacyan, CC BY-SA 3.0), 오카와치야마(STA3816, CC BY-SA 3.0), 마메다마치(Asturio Cantabrio, CC BY-SA 4.0), 후쿠오카 타워(Steffen Flor, CC BY-SA 4.0). 원본을 잘라 썼습니다. 사진은 다른 계절에 찍힌 것이라 12월 풍경과 다를 수 있습니다.</p>
+    <p class="src">날씨 예보: Open-Meteo (CC BY 4.0). 사진 출처: Wikimedia Commons. 긴린코 안개(Tzu-hsun Hsu, CC BY-SA 4.0), 긴린코 호숫가(Rick888chen, CC BY-SA 4.0), 가마도 지옥(Suicasmo, CC BY-SA 4.0), 다자이후 텐만구(Jakub Hałun, CC BY-SA 4.0), 다케오 녹나무(そらみみ, CC BY-SA 4.0), 다케오 시립 도서관(Asacyan, CC BY-SA 3.0), 오카와치야마(STA3816, CC BY-SA 3.0), 마메다마치(Asturio Cantabrio, CC BY-SA 4.0), 후쿠오카 타워(Steffen Flor, CC BY-SA 4.0). 원본을 잘라 썼습니다. 사진은 다른 계절에 찍힌 것이라 12월 풍경과 다를 수 있습니다.</p>
   </div>
 </footer>
 
@@ -693,6 +693,43 @@ p{margin:0}
     return{show:function(){if(who==='all'){box.hidden=true;shown=null;return}box.hidden=false;if(shown!==who){shown=who;load(who)}}};
   })();
   draw();pull();
+  // 날씨 — 페이지를 열 때마다 Open-Meteo 예보(키 없이 쓰는 공개 API)로 다시 채운다. 실패하면 마지막으로 받은 값, 그것도 없으면 적어 둔 값 그대로.
+  (function(){
+    var WK='kyushu-trip-wx',P=[['이마리·다케오',33.2646,129.8803],['유후인·벳푸',33.2655,131.3567],['다자이후·후쿠오카',33.5215,130.5349],['사가 공항',33.1497,130.3022]],
+        D=['2026-12-27','2026-12-28','2026-12-29','2026-12-30'],W=['일','월','화','수'];
+    function txt(c){return c===0?'맑음':c<=2?'구름 조금':c===3?'흐림':c<=48?'안개':c<=57?'이슬비':c<=65?'비':c<=67?'진눈깨비':c<=77?'눈':c<=82?'소나기':c<=86?'눈':'뇌우'}
+    function wet(c){return c>=51&&c<=67||c>=80&&c<=82||c>=95}
+    function snowy(c){return c>=71&&c<=77||c===85||c===86}
+    function r(v){return Math.round(v)}
+    function show(d){
+      var cells=document.getElementById('wx').children,cold=null,snow=[],rain=[];
+      for(var i=0;i<4;i++){
+        var x=d.days[i];if(!x)return;
+        cells[i].textContent='';
+        cells[i].appendChild(el('div','d',D[i].slice(5).replace('-','.')+' '+W[i]+' · '+P[i][0]));
+        var t=el('div','t num',r(x.hi)+'° '),lo=el('i',null,'/ '+r(x.lo)+'°');t.appendChild(lo);cells[i].appendChild(t);
+        cells[i].appendChild(el('div','c',txt(x.c)+(x.pp!=null?', 강수확률 '+x.pp+'%':'')+(x.sn>=0.5?', 적설 '+x.sn.toFixed(1)+'cm':'')));
+        if(!cold||x.lo<cold.lo)cold={lo:x.lo,i:i};
+        if(snowy(x.c))snow.push(+D[i].slice(8)+'일');else if(wet(x.c))rain.push(+D[i].slice(8)+'일');
+      }
+      var at=new Date(d.at),e=d.eve||[];
+      document.getElementById('wxcap').textContent='최고 / 최저 기온. Open-Meteo 예보로 페이지를 열 때마다 자동으로 새로 받습니다. '+(at.getMonth()+1)+'월 '+at.getDate()+'일 '+('0'+at.getHours()).slice(-2)+':'+('0'+at.getMinutes()).slice(-2)+' 기준.'+
+        (e.length===2?' 숙소가 있는 이마리는 28일 '+r(e[0].hi)+'° / '+r(e[0].lo)+'° '+txt(e[0].c)+', 29일 '+r(e[1].hi)+'° / '+r(e[1].lo)+'° '+txt(e[1].c)+'입니다.':'');
+      document.getElementById('wxsay').textContent='가장 추운 때는 '+(+D[cold.i].slice(8))+'일 '+P[cold.i][0].split('·')[0]+'의 아침으로 '+r(cold.lo)+'℃ 예보입니다. '+
+        (snow.length?'눈 예보는 '+snow.join(', ')+'. ':'')+(rain.length?'비 예보는 '+rain.join(', ')+'. ':'')+(!snow.length&&!rain.length?'눈이나 비 예보는 없습니다. ':'')+
+        (cold.lo<=3?'한겨울 서울 외출 복장으로 준비하십시오.':'쌀쌀한 초겨울 복장에 겉옷을 챙기십시오.');
+    }
+    try{var c=JSON.parse(localStorage.getItem(WK)||'null');if(c&&c.days&&c.days.length===4)show(c)}catch(e){}
+    fetch('https://api.open-meteo.com/v1/forecast?latitude='+P.map(function(p){return p[1]}).join(',')+'&longitude='+P.map(function(p){return p[2]}).join(',')+
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum&timezone=Asia%2FTokyo&start_date='+D[0]+'&end_date='+D[3])
+      .then(function(x){if(!x.ok)throw 0;return x.json()}).then(function(a){
+        function pick(loc,i){var q=a[loc].daily;if(q.temperature_2m_max[i]==null||q.temperature_2m_min[i]==null)throw 0;
+          return{hi:q.temperature_2m_max[i],lo:q.temperature_2m_min[i],c:q.weather_code[i],pp:q.precipitation_probability_max[i],sn:q.snowfall_sum[i]||0}}
+        var d={at:Date.now(),days:[pick(0,0),pick(1,1),pick(2,2),pick(3,3)],eve:[pick(0,1),pick(0,2)]};
+        try{localStorage.setItem(WK,JSON.stringify(d))}catch(e){}
+        show(d);
+      }).catch(function(){});
+  })();
   (function(){var d=Math.ceil((new Date('2026-12-27T00:00:00+09:00')-Date.now())/864e5),e=document.getElementById('dday');e.textContent=d>0?'출발 D-'+d:(d>-4?'여행 '+(1-d)+'일차':'');})();
   setInterval(function(){if(!document.hidden)pull()},8000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)pull()});
