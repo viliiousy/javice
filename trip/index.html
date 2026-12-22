@@ -27,8 +27,56 @@ p{margin:0}
 :focus-visible{outline:2px solid var(--shu);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
+<script>
+/* 가족 비밀번호를 맞힌 기기만 연다. 맞히면 서버가 일주일짜리 토큰을 주고, 그동안은 이 기기에서 다시 묻지 않는다. */
+try{var t=JSON.parse(localStorage.getItem('kyushu-trip-doc-token')||'null');if(t&&t.exp>Date.now())document.documentElement.className='open'}catch(e){}
+</script>
+<style>
+html:not(.open) body>*:not(#gate){display:none!important}
+html.open #gate{display:none}
+#gate,#gate *{box-sizing:border-box}
+#gate{min-height:100vh;display:grid;align-content:center;padding:48px 24px;width:100%;max-width:480px;margin:0 auto}
+#gate>*{min-width:0}
+#gate .k{font-size:.8rem;font-weight:600;letter-spacing:.2em;color:var(--shu);margin-bottom:16px}
+#gate h1{font-family:var(--serif);font-weight:900;font-size:2.5rem;line-height:1.2;color:var(--ai);margin:0 0 8px}
+#gate .when{color:var(--mute);margin:0 0 40px;padding-bottom:24px;border-bottom:2px solid var(--ink)}
+#gate label{display:block;font-size:.95rem;margin-bottom:12px}
+#gate form div{display:flex;gap:8px}
+#gate input{flex:1;min-width:0;font:inherit;font-size:1.25rem;letter-spacing:.3em;padding:12px 16px;border:1.5px solid var(--ink);background:var(--white);color:var(--ink)}
+#gate button{font:inherit;background:var(--ink);color:var(--paper);border:1px solid var(--ink);padding:12px 24px;cursor:pointer}
+#gate .msg{font-size:.9rem;color:var(--mute);margin-top:16px;min-height:1.6em}
+#gate .msg.bad{color:var(--shu)}
+</style>
 </head>
 <body>
+<main id="gate">
+  <p class="k">가족 여행 계획서</p>
+  <h1>규슈 사가 가족여행</h1>
+  <p class="when">2026.12.27 – 12.30</p>
+  <form id="gate-f">
+    <label for="gate-pin">가족 비밀번호를 넣어 주십시오.</label>
+    <div><input type="password" id="gate-pin" inputmode="numeric" autocomplete="off" maxlength="8" autofocus><button type="submit">열기</button></div>
+    <p class="msg" id="gate-msg" role="status">한 번 열면 이 기기에서는 일주일 동안 다시 묻지 않습니다.</p>
+  </form>
+  <noscript><p class="msg bad">이 페이지는 자바스크립트를 켜야 열립니다.</p></noscript>
+</main>
+<script>
+(function(){
+  if(document.documentElement.className==='open')return;
+  var f=document.getElementById('gate-f'),p=document.getElementById('gate-pin'),m=document.getElementById('gate-msg');
+  function say(t,bad){m.textContent=t;m.className='msg'+(bad?' bad':'')}
+  f.addEventListener('submit',function(e){
+    e.preventDefault();var v=p.value.trim();if(!v){p.focus();return}
+    say('확인하는 중입니다.');
+    fetch('/api/tripdocs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'unlock',pin:v})})
+      .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d&&d.error||'열지 못했습니다');return d})})
+      .then(function(d){
+        try{localStorage.setItem('kyushu-trip-doc-token',JSON.stringify({token:d.token,exp:d.exp}))}catch(x){say('이 브라우저는 저장이 막혀 있어 열 수 없습니다. 사생활 보호 모드를 끄고 다시 해 주십시오.',true);return}
+        location.reload();
+      }).catch(function(err){p.value='';p.focus();say(/[가-힣]/.test(err.message)?err.message:'연결되지 않았습니다. 잠시 뒤 다시 해 주십시오.',true)});
+  });
+})();
+</script>
 
 <style>
 .hero{position:relative;display:grid;grid-template-columns:1fr 88px;background:var(--ai);color:#fff;min-height:560px}
@@ -673,7 +721,7 @@ p{margin:0}
       if(memo[w]){paint(w,memo[w]);return}
       lock.hidden=true;view.hidden=true;
       post({op:'get',token:t,who:w}).then(function(d){memo[w]=d;paint(w,d)}).catch(function(e){
-        if(e.status===401){try{localStorage.removeItem(TK)}catch(x){}}
+        if(e.status===401){try{localStorage.removeItem(TK)}catch(x){}location.reload();return}
         if(w===who){view.hidden=true;lock.hidden=false;say(e.message,true)}
       });
     }
@@ -685,7 +733,7 @@ p{margin:0}
         p.value='';say('');load(who);
       }).catch(function(e){p.value='';say(e.message,true)});
     });
-    document.getElementById('relock').addEventListener('click',function(){try{localStorage.removeItem(TK)}catch(x){}memo={};view.hidden=true;lock.hidden=false;say('')});
+    document.getElementById('relock').addEventListener('click',function(){try{localStorage.removeItem(TK)}catch(x){}location.reload()});
     view.addEventListener('click',function(e){
       var z=e.target.closest('.zoom');if(!z)return;var src=z.querySelector('img').src;if(!src)return;
       var o=el('button','zoomed');o.type='button';o.setAttribute('aria-label','닫기');var im=el('img');im.src=src;im.alt='';o.appendChild(im);
