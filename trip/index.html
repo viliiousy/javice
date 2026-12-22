@@ -492,6 +492,32 @@ html.open #gate{display:none}
 .undo[hidden]{display:none}
 @media (max-width:820px){.cl{columns:1}}
 </style>
+<style>
+/* 휴대폰 화면 맞춤 — 옆으로 밀어야 보이던 것(상단 메뉴, 노선도)을 화면 폭 안에 접고, 일정표·연락처 줄바꿈을 바로잡는다 */
+@media (max-width:820px){
+  .jump .wrap{flex-wrap:wrap;overflow:visible;gap:0 16px;padding-top:6px;padding-bottom:6px}
+  .jump a{padding:5px 0;font-size:.85rem}
+  .jump .dday{margin:0}
+  [id]{scroll-margin-top:84px}
+  .line{overflow:visible}
+  .line ol{min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:24px}
+  .line b{font-size:.95rem;word-break:keep-all}
+  .line span{font-size:.8rem;letter-spacing:.05em}
+  .line li:nth-child(4n)::before{right:8px}
+  .mapbar{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px!important}
+  .mapbar button{padding-left:0!important;padding-right:0!important;font-size:.85rem}
+  .tt li{grid-template-columns:64px minmax(0,1fr)}
+  .tt .i{grid-column:1;grid-row:1}
+  .tt b{grid-column:2;grid-row:1;word-break:keep-all}
+  .tt span:not(.i){grid-column:2}
+  .tt li.mv .i{display:none}
+  .tt li.mv span:not(.i){grid-column:2;grid-row:1}
+  .tel b{font-size:1.1rem;white-space:nowrap}
+  input,select,textarea{font-size:16px!important}
+  #gate{min-height:100svh}
+}
+@media (max-width:400px){.tel{grid-template-columns:1fr!important}}
+</style>
 <div class="wrap sec" id="checklist">
   <div class="sec-head"><span class="k num">06</span><h2>준비물</h2></div>
   <div class="who" role="tablist" aria-label="누구의 준비물인지 고르기"><button type="button" role="tab" data-w="all" aria-selected="true"><b>공통</b><span class="num" id="n-all"></span></button><button type="button" role="tab" data-w="soo" aria-selected="false"><b>수훈</b><span class="num" id="n-soo"></span></button><button type="button" role="tab" data-w="sis" aria-selected="false"><b>누나</b><span class="num" id="n-sis"></span></button><button type="button" role="tab" data-w="dad" aria-selected="false"><b>아버지</b><span class="num" id="n-dad"></span></button><button type="button" role="tab" data-w="mom" aria-selected="false"><b>어머니</b><span class="num" id="n-mom"></span></button></div>
