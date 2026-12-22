@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 /* 콘셉트: 쇼와 시대 철도 여행 팸플릿과 기차 시각표. 8px 단위, 왼쪽 정렬, 남색 한 가지에 주홍 도장 한 점. 인쇄물 느낌이라 밝은 테마 하나만 씁니다. */
 :root{color-scheme:light;--paper:#f0f0ec;--white:#fbfbf9;--ink:#16223a;--ai:#1d2f4f;--mute:#5e6676;--rule:#c9ccd0;--shu:#cf3f2b;
@@ -62,7 +63,7 @@ p{margin:0}
   </div>
   <div class="spine" aria-hidden="true"><span class="seal">旅</span><span>佐賀・伊万里</span><small>三泊四日</small></div>
 </header>
-<nav class="jump" aria-label="바로가기"><div class="wrap"><span class="dday num" id="dday"></span><a href="#d1">1일차</a><a href="#d2">2일차</a><a href="#d3">3일차</a><a href="#d4">4일차</a><a href="#weather">날씨</a><a href="#checklist">체크리스트</a><a href="#contact">연락처</a></div></nav>
+<nav class="jump" aria-label="바로가기"><div class="wrap"><span class="dday num" id="dday"></span><a href="#map">지도</a><a href="#d1">1일차</a><a href="#d2">2일차</a><a href="#d3">3일차</a><a href="#d4">4일차</a><a href="#weather">날씨</a><a href="#checklist">준비물</a><a href="#contact">연락처</a></div></nav>
 <div class="wrap"><p class="credit">사진: 유후인 긴린코 호수. 2일차에 들르는 곳입니다.</p></div>
 
 <style>
@@ -136,7 +137,7 @@ p{margin:0}
 .line-note{font-size:.9rem;color:var(--mute);margin-top:16px}
 </style>
 <div class="wrap sec">
-  <div class="sec-head"><span class="k num">02</span><h2>노선도</h2></div>
+  <div class="sec-head"><span class="k num">02</span><h2>노선도와 지도</h2></div>
   <div class="line">
     <ol>
       <li><em>1일차</em><b>사가 공항</b><span>佐賀</span></li>
@@ -150,6 +151,28 @@ p{margin:0}
     </ol>
   </div>
   <p class="line-note">주홍색 역이 숙소입니다. 매일 저녁 이마리로 돌아와 묵고, 4일차 아침에 사가 공항으로 갑니다.</p>
+  <style>
+  .mapbar{display:flex;gap:8px;flex-wrap:wrap;margin:40px 0 12px}
+  .mapbar button{font:inherit;font-size:.9rem;font-weight:500;background:none;border:1px solid var(--ink);color:var(--ink);padding:6px 16px;cursor:pointer}
+  .mapbar button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+  #map{height:480px;border:1px solid var(--ink);background:var(--rule);z-index:0}
+  #map .leaflet-tile-pane{filter:grayscale(.75) contrast(1.05)}
+  .pin{background:var(--ai);color:#fff;border:2px solid #fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font:700 12px/1 var(--sans);box-shadow:0 0 0 1px var(--ai)}
+  .pin.stay{background:var(--shu);box-shadow:0 0 0 1px var(--shu)}
+  .leaflet-popup-content{font-family:var(--sans);font-size:.9rem;margin:12px 16px}
+  .leaflet-popup-content b{font-family:var(--serif);display:block;font-size:1rem}
+  .leaflet-popup-content-wrapper{border-radius:0}
+  .drive{display:grid;grid-template-columns:repeat(4,1fr);gap:0 32px;margin:16px 0 0}
+  .drive div{border-top:1px solid var(--rule);padding:12px 0 0}
+  .drive dt{font-size:.75rem;font-weight:600;letter-spacing:.12em;color:var(--mute)}
+  .drive dd{margin:4px 0 0;font-family:var(--serif);font-weight:700;font-size:1.2rem}
+  .drive small{display:block;font-family:var(--sans);font-weight:400;font-size:.85rem;color:var(--mute)}
+  @media (max-width:820px){#map{height:380px}.drive{grid-template-columns:1fr 1fr}}
+  </style>
+  <div class="mapbar" role="group" aria-label="지도에 표시할 날짜"><button type="button" data-d="0" aria-pressed="true">전체</button><button type="button" data-d="1" aria-pressed="false">1일차</button><button type="button" data-d="2" aria-pressed="false">2일차</button><button type="button" data-d="3" aria-pressed="false">3일차</button><button type="button" data-d="4" aria-pressed="false">4일차</button></div>
+  <div id="map" aria-label="여행 경로 지도"></div>
+  <p class="cap">핀을 누르면 장소 이름과 구글 지도 링크가 나옵니다. 경로와 시간은 일반 도로 기준 자동 계산값이라 실제 버스 운행과 다를 수 있습니다. 면세점은 위치가 공지되지 않아 지도에 없습니다.</p>
+  <dl class="drive" aria-label="일자별 버스 이동 시간"><div><dt>1일차</dt><dd class="num">1시간 28분<small>도로 72km</small></dd></div><div><dt>2일차</dt><dd class="num">5시간 22분<small>도로 378km</small></dd></div><div><dt>3일차</dt><dd class="num">3시간 6분<small>도로 210km</small></dd></div><div><dt>4일차</dt><dd class="num">58분<small>도로 56km</small></dd></div></dl>
 </div>
 
 <style>
@@ -172,17 +195,23 @@ p{margin:0}
 .pics.a{height:440px}.pics.b{height:400px}
 .pics figcaption{position:absolute;left:0;bottom:0;background:var(--ai);color:#fff;font-family:var(--serif);font-weight:700;font-size:.85rem;padding:4px 12px}
 .tt{list-style:none;margin:24px 0 0;padding:0}
-.tt li{display:grid;grid-template-columns:32px minmax(120px,200px) 1fr;gap:16px;padding:12px 0;border-bottom:1px solid var(--rule);align-items:baseline}
+.tt li{display:grid;grid-template-columns:72px minmax(120px,200px) 1fr;gap:16px;padding:12px 0;border-bottom:1px solid var(--rule);align-items:baseline}
 .tt li:first-child{border-top:2px solid var(--ink)}
-.tt .i{font-family:var(--serif);font-weight:700;color:var(--mute);font-size:.9rem}
+.tt .i{font-family:var(--serif);font-weight:500;color:var(--mute);font-size:.95rem}
+.tt .i.fx{font-weight:900;color:var(--ink)}
+.tt li.mv{padding:6px 0;border-bottom:1px dashed var(--rule)}
+.tt li.mv span{font-size:.82rem;grid-column:2/4}
+.tt li.mv .i{grid-column:1}
+.tnote{font-size:.9rem;color:var(--mute);margin:-16px 0 32px;max-width:44em}
+.tnote b{color:var(--ink);font-family:var(--serif)}
 .tt b{font-family:var(--serif);font-weight:700;font-size:1.05rem}
 .tt span{color:var(--mute);font-size:.95rem}
-.tt .t{color:var(--shu);font-weight:600}
 .memo{margin-top:24px;padding-left:16px;border-left:3px solid var(--shu);font-size:.95rem;max-width:42em}
-@media (max-width:820px){.day{grid-template-columns:1fr;gap:16px}.day .no{position:static;display:flex;align-items:baseline;gap:16px}.day .no b{font-size:3.5rem}.day .no span{margin:0}.pics.a,.pics.b{height:auto;grid-template-columns:1fr 1fr;grid-template-rows:none}.pics.a figure:first-child{grid-row:auto;grid-column:1/3}.pics figure{aspect-ratio:4/3;min-height:0}.pics.a figure:first-child{aspect-ratio:16/10}.tt li{grid-template-columns:24px 1fr;gap:4px 12px}.tt span{grid-column:2}}
+@media (max-width:820px){.day{grid-template-columns:1fr;gap:16px}.day .no{position:static;display:flex;align-items:baseline;gap:16px}.day .no b{font-size:3.5rem}.day .no span{margin:0}.pics.a,.pics.b{height:auto;grid-template-columns:1fr 1fr;grid-template-rows:none}.pics.a figure:first-child{grid-row:auto;grid-column:1/3}.pics figure{aspect-ratio:4/3;min-height:0}.pics.a figure:first-child{aspect-ratio:16/10}.tt li{grid-template-columns:64px 1fr;gap:4px 12px}.tt span{grid-column:2}.tt li.mv span{grid-column:2}}
 </style>
 <div class="wrap sec">
   <div class="sec-head"><span class="k num">03</span><h2>일자별 일정표</h2></div>
+  <p class="tnote"><b class="num">굵은 시각</b>은 확정된 시각이고, <span class="num">"경"</span>이 붙은 시각은 버스 이동 시간으로 계산한 예상입니다. 실제 시각은 인솔자 안내를 따르십시오.</p>
 
   <article class="day" id="d1">
     <div class="no"><b>1</b><span>12.27 일</span><small>인천 · 다케오 · 이마리</small></div>
@@ -195,14 +224,20 @@ p{margin:0}
         <figure><img src="/trip/img/okawachi.jpg" alt="벽돌 굴뚝이 선 오카와치야마의 돌길 골목"><figcaption>오카와치야마</figcaption></figure>
       </div>
       <ol class="tt">
-        <li><span class="i">1</span><b>인천공항 T1</b><span><span class="t num">05:55 집합, 08:25 출발</span></span></li>
-        <li><span class="i">2</span><b>사가 공항</b><span><span class="t num">09:50 도착</span>, 입국 후 전용 버스로 다케오 이동</span></li>
-        <li><span class="i">3</span><b>케이슈엔</b><span>일본식 정원 관람과 다도 체험 (포함)</span></li>
-        <li><span class="i">4</span><b>점심</b><span>현지식</span></li>
-        <li><span class="i">5</span><b>다케오 신사</b><span>다케오에서 가장 오래된 신사, 수령 3,000년 녹나무</span></li>
-        <li><span class="i">6</span><b>다케오 시립 도서관</b><span>복합문화공간으로 꾸민 도서관</span></li>
-        <li><span class="i">7</span><b>오카와치야마</b><span>300년 역사의 도자기 마을 자유 산책</span></li>
-        <li><span class="i">8</span><b>센트럴 호텔 이마리</b><span>체크인, 호텔 주변에서 자유 저녁, 온천</span></li>
+        <li><span class="i num fx">05:55</span><b>인천공항 T1 집합</b><span>3층 1번 출입문 옆 하나투어 테이블</span></li>
+        <li><span class="i num fx">08:25</span><b>인천 출발</b><span>트리니티항공 TW285</span></li>
+        <li><span class="i num fx">09:50</span><b>사가 공항 도착</b><span>입국 심사, 짐 찾기</span></li>
+        <li class="mv"><span class="i"></span><span>버스 이동 약 48분 · 41km</span></li>
+        <li><span class="i num">11:40경</span><b>케이슈엔</b><span>일본식 정원 관람과 다도 체험 (포함)</span></li>
+        <li><span class="i num">12:30경</span><b>점심</b><span>현지식</span></li>
+        <li class="mv"><span class="i"></span><span>버스 이동 약 4분 · 2km</span></li>
+        <li><span class="i num">13:30경</span><b>다케오 신사</b><span>다케오에서 가장 오래된 신사, 수령 3,000년 녹나무</span></li>
+        <li class="mv"><span class="i"></span><span>버스 이동 약 2분 · 1km</span></li>
+        <li><span class="i num">14:15경</span><b>다케오 시립 도서관</b><span>복합문화공간으로 꾸민 도서관</span></li>
+        <li class="mv"><span class="i"></span><span>버스 이동 약 25분 · 22km</span></li>
+        <li><span class="i num">15:10경</span><b>오카와치야마</b><span>300년 역사의 도자기 마을 자유 산책</span></li>
+        <li class="mv"><span class="i"></span><span>버스 이동 약 9분 · 6km</span></li>
+        <li><span class="i num">16:20경</span><b>센트럴 호텔 이마리</b><span>체크인, 호텔 주변에서 자유 저녁, 온천</span></li>
       </ol>
       <p class="memo">새벽 3~4시에 일어나는 날이라 부모님 체력 소모가 가장 큽니다. 저녁은 가이드 없이 가족끼리 먹으니 호텔 근처 식당을 미리 한두 곳 봐 두시면 편합니다. 오카와치야마는 언덕길이라 힘드시면 입구 쪽만 둘러보셔도 됩니다. 이날은 눈 예보가 있어 길이 미끄러울 수 있습니다.</p>
     </div>
@@ -219,15 +254,20 @@ p{margin:0}
         <figure><img src="/trip/img/mameda.jpg" alt="기와지붕과 검은 목조 상가가 늘어선 마메다마치 거리"><figcaption>히타 마메다마치</figcaption></figure>
       </div>
       <ol class="tt">
-        <li><span class="i">1</span><b>호텔 조식</b><span>식사 후 벳푸로 이동</span></li>
-        <li><span class="i">2</span><b>벳푸 가마도 지옥</b><span>벳푸 지옥온천 중 가장 유명한 곳</span></li>
-        <li><span class="i">3</span><b>점심</b><span>유후인에서 현지식</span></li>
-        <li><span class="i">4</span><b>유후인</b><span>유노츠보 거리 산책, 상점과 간식, 긴린코 호수</span></li>
-        <li><span class="i">5</span><b>히타</b><span>지온노타키 폭포, 에도 시대 거리 마메다마치</span></li>
-        <li><span class="i">6</span><b>저녁</b><span>현지식</span></li>
-        <li><span class="i">7</span><b>센트럴 호텔 이마리</b><span>복귀 후 온천</span></li>
+        <li><span class="i num">07:00경</span><b>호텔 조식</b><span>식사 후 08:00경 출발</span></li>
+        <li class="mv"><span class="i"></span><span>버스 이동 약 2시간 33분 · 185km</span></li>
+        <li><span class="i num">10:40경</span><b>벳푸 가마도 지옥</b><span>벳푸 지옥온천 중 가장 유명한 곳</span></li>
+        <li class="mv"><span class="i"></span><span>버스 이동 약 29분 · 20km</span></li>
+        <li><span class="i num">11:50경</span><b>유후인</b><span>점심(현지식), 유노츠보 거리 산책, 상점과 간식, 긴린코 호수</span></li>
+        <li class="mv"><span class="i"></span><span>버스 이동 약 28분 · 36km</span></li>
+        <li><span class="i num">14:50경</span><b>지온노타키 폭포</b><span>길가에서 보는 2단 폭포</span></li>
+        <li class="mv"><span class="i"></span><span>버스 이동 약 17분 · 22km</span></li>
+        <li><span class="i num">15:30경</span><b>히타 마메다마치</b><span>에도 시대 거리 산책</span></li>
+        <li><span class="i num">16:30경</span><b>저녁</b><span>현지식</span></li>
+        <li class="mv"><span class="i"></span><span>버스 이동 약 1시간 34분 · 114km</span></li>
+        <li><span class="i num">19:00경</span><b>센트럴 호텔 이마리</b><span>복귀 후 온천</span></li>
       </ol>
-      <p class="memo">규슈를 가로질러 왕복하는 날이라 버스 이동이 가장 깁니다. 목베개와 멀미약을 챙기고, 유후인은 이번 일정에서 가장 추운 곳이니 방한을 단단히 하십시오. 간식값으로 쓸 엔화 현금이 있으면 좋습니다.</p>
+      <p class="memo">규슈를 가로질러 왕복하는 날이라 버스에만 5시간 넘게 탑니다. 목베개와 멀미약을 챙기고, 유후인은 이번 일정에서 가장 추운 곳이니 방한을 단단히 하십시오. 간식값으로 쓸 엔화 현금이 있으면 좋습니다.</p>
     </div>
   </article>
 
@@ -241,13 +281,17 @@ p{margin:0}
         <figure><img src="/trip/img/tower.jpg" alt="해 질 녘 하늘을 배경으로 선 유리 외벽의 후쿠오카 타워"><figcaption>후쿠오카 타워</figcaption></figure>
       </div>
       <ol class="tt">
-        <li><span class="i">1</span><b>호텔 조식</b><span>식사 후 다자이후로 이동</span></li>
-        <li><span class="i">2</span><b>다자이후 텐만구</b><span>학문의 신을 모신 신사, 참배길에서 우메가에 모찌</span></li>
-        <li><span class="i">3</span><b>면세점</b><span>후쿠오카 시내 1회 방문</span></li>
-        <li><span class="i">4</span><b>점심</b><span>현지식</span></li>
-        <li><span class="i">5</span><b>모모치 해변·후쿠오카 타워</b><span>해변 산책, 타워는 외관만 관람</span></li>
-        <li><span class="i">6</span><b>라라포트 후쿠오카</b><span>자유 쇼핑과 자유 저녁 식사</span></li>
-        <li><span class="i">7</span><b>센트럴 호텔 이마리</b><span>복귀 후 온천</span></li>
+        <li><span class="i num">07:30경</span><b>호텔 조식</b><span>식사 후 08:30경 출발</span></li>
+        <li class="mv"><span class="i"></span><span>버스 이동 약 1시간 18분 · 91km</span></li>
+        <li><span class="i num">09:50경</span><b>다자이후 텐만구</b><span>학문의 신을 모신 신사, 참배길에서 우메가에 모찌</span></li>
+        <li><span class="i num">11:40경</span><b>면세점</b><span>후쿠오카 시내 1회 방문</span></li>
+        <li><span class="i num">12:30경</span><b>점심</b><span>현지식</span></li>
+        <li class="mv"><span class="i"></span><span>버스 이동 약 28분 · 25km</span></li>
+        <li><span class="i num">13:40경</span><b>모모치 해변·후쿠오카 타워</b><span>해변 산책, 타워는 외관만 관람</span></li>
+        <li class="mv"><span class="i"></span><span>버스 이동 약 14분 · 13km</span></li>
+        <li><span class="i num">14:50경</span><b>라라포트 후쿠오카</b><span>자유 쇼핑과 자유 저녁 식사</span></li>
+        <li class="mv"><span class="i"></span><span>버스 이동 약 1시간 6분 · 80km</span></li>
+        <li><span class="i num">18:40경</span><b>센트럴 호텔 이마리</b><span>복귀 후 온천</span></li>
       </ol>
       <p class="memo">쇼핑은 이날 몰아서 하시면 됩니다. 라라포트에서는 집합 시각과 장소를 사진으로 찍어 두고, 부모님과 따로 다닐 경우 연락 방법을 정해 두십시오. 연말이라 다자이후는 붐빌 수 있습니다.</p>
     </div>
@@ -258,10 +302,13 @@ p{margin:0}
     <div>
       <h3>아침 먹고 바로 귀국</h3>
       <div class="meal"><span>조식 <b>호텔식</b></span><span>중식 <b>없음</b></span><span>석식 <b>없음</b></span></div>
+      
       <ol class="tt" style="margin-top:0">
-        <li><span class="i">1</span><b>호텔 조식</b><span>체크아웃 후 사가 공항으로 이동</span></li>
-        <li><span class="i">2</span><b>사가 공항</b><span>출국 수속, <span class="t num">10:50 출발</span></span></li>
-        <li><span class="i">3</span><b>인천공항 T1</b><span><span class="t num">12:20 도착</span></span></li>
+        <li><span class="i num">06:30경</span><b>호텔 조식</b><span>체크아웃 후 07:40경 출발</span></li>
+        <li class="mv"><span class="i"></span><span>버스 이동 약 58분 · 56km</span></li>
+        <li><span class="i num">08:40경</span><b>사가 공항</b><span>출국 수속</span></li>
+        <li><span class="i num fx">10:50</span><b>사가 출발</b><span>트리니티항공 TW286</span></li>
+        <li><span class="i num fx">12:20</span><b>인천공항 T1 도착</b><span></span></li>
       </ol>
       <p class="memo">관광 없이 바로 귀국합니다. 10:50 비행기라 호텔에서 아침 일찍 나설 가능성이 높으니, 전날 인솔자에게 조식과 출발 시각을 확인하십시오. 짐은 전날 밤에 싸 두고, 보조배터리와 노트북이 위탁 가방에 들어가지 않았는지 확인하십시오.</p>
     </div>
@@ -323,6 +370,14 @@ p{margin:0}
 </div>
 
 <style>
+.who{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--ink);margin-bottom:32px}
+.who button{font:inherit;background:none;border:0;border-left:1px solid var(--ink);padding:12px 8px;cursor:pointer;color:var(--ink);text-align:left;display:grid;gap:2px}
+.who button:first-child{border-left:0}
+.who b{font-family:var(--serif);font-weight:900;font-size:1.05rem}
+.who span{font-size:.8rem;color:var(--mute)}
+.who button[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+.who button[aria-selected="true"] span{color:var(--paper);opacity:.8}
+@media (max-width:520px){.who button{padding:10px 6px}.who b{font-size:.95rem}}
 .prog{display:flex;align-items:baseline;gap:24px;margin-bottom:32px;flex-wrap:wrap}
 .prog .n{font-family:var(--serif);font-weight:900;font-size:3rem;line-height:1;color:var(--ai)}
 .prog .n small{font-size:1.25rem;color:var(--mute)}
@@ -330,6 +385,8 @@ p{margin:0}
 .prog .bar i{display:block;height:100%;width:0;background:var(--shu);transition:width .3s}
 .prog button{font:inherit;font-size:.85rem;background:none;border:1px solid var(--ink);color:var(--ink);padding:6px 16px;cursor:pointer}
 .prog button:hover{background:var(--ink);color:var(--paper)}
+.docnote{font-size:.9rem;border-left:3px solid var(--shu);padding-left:16px;margin:-8px 0 24px;max-width:44em}
+.docnote[hidden]{display:none}
 .sync{font-size:.85rem;color:var(--mute);margin:-16px 0 32px}
 .sync.off{color:var(--shu)}
 .cl{columns:2;column-gap:48px}
@@ -343,62 +400,34 @@ p{margin:0}
 .cl input:checked+span{color:var(--mute)}
 .cl input:checked+span>:not(small),.cl input:checked+span{text-decoration:line-through;text-decoration-color:var(--rule)}
 .cl input:checked+span small{text-decoration:none}
+.cl .row{clear:both;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;border-bottom:1px solid var(--rule)}
+.cl .form,.cl .add{clear:both}
+.cl .row label{border-bottom:0}
+.cl .acts{display:none;gap:4px;padding-top:8px}
+.editing .cl .acts{display:flex}
+.cl button,.undo button{font:inherit;font-size:.8rem;background:none;border:1px solid var(--rule);color:var(--ink);padding:4px 10px;cursor:pointer}
+.cl button:hover,.undo button:hover{border-color:var(--ink)}
+.cl button.del{color:var(--shu)}
+.cl .form{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.cl .form input{appearance:auto;-webkit-appearance:auto;width:100%;height:auto;margin:0;font:inherit;font-size:.95rem;padding:8px 10px;border:1.5px solid var(--ink);background:var(--white);color:var(--ink);display:block;cursor:text}
+.cl .form div{display:flex;gap:8px}
+.cl .form .ok{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.cl .add{display:none;margin:12px 0 0}
+.editing .cl .add{display:inline-block}
+.prog button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.undo{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 12px 10px 16px;display:flex;gap:16px;align-items:center;font-size:.9rem;z-index:9;max-width:calc(100% - 32px)}
+.undo button{color:var(--paper);border-color:rgba(255,255,255,.5)}
+.undo[hidden]{display:none}
 @media (max-width:820px){.cl{columns:1}}
 </style>
 <div class="wrap sec" id="checklist">
-  <div class="sec-head"><span class="k num">06</span><h2>준비물 체크리스트</h2></div>
-  <div class="prog"><div class="n num"><span id="done">0</span><small> / <span id="total">0</span></small></div><div class="bar"><i id="bar"></i></div><button type="button" id="reset">처음 상태로 되돌리기</button></div>
-  <p class="sync" id="sync" role="status">체크 상태를 불러오는 중입니다.</p>
-  <div class="cl" id="cl">
-    <fieldset><legend>서류와 돈</legend>
-      <label><input type="checkbox" id="c-passport"><span>여권 4개<small>만료일 확인</small></span></label>
-      <label><input type="checkbox" id="c-copy"><span>여권 사본과 여권 사진 2장<small>분실 대비, 여권과 다른 가방에</small></span></label>
-      <label><input type="checkbox" id="c-yen" checked><span>환전 24만 엔</span></label>
-      <label><input type="checkbox" id="c-guide"><span>가이드·기사 경비 16,000엔 봉투에 분리</span></label>
-      <label><input type="checkbox" id="c-card" checked><span>해외 결제 카드 (VISA·마스터)</span></label>
-      <label><input type="checkbox" id="c-ins"><span>여행자보험 확인<small>증권은 휴대폰에 저장</small></span></label>
-      <label><input type="checkbox" id="c-share"><span>예약 문자와 비상연락처 가족 공유</span></label>
-    </fieldset>
-    <fieldset><legend>입국 준비</legend>
-      <label><input type="checkbox" id="c-vjw" checked><span>Visit Japan Web 4명 등록</span></label>
-      <label><input type="checkbox" id="c-qr"><span>QR코드 4명분 스크린샷<small>각자 휴대폰에 보내 두기</small></span></label>
-      <label><input type="checkbox" id="c-addr"><span>호텔 이름과 주소 메모<small>종이 입국카드 대비</small></span></label>
-      <label><input type="checkbox" id="c-pen"><span>볼펜 1~2자루</span></label>
-    </fieldset>
-    <fieldset><legend>가방</legend>
-      <label><input type="checkbox" id="c-bag" checked><span>캐리어 3개</span></label>
-      <label><input type="checkbox" id="c-weight"><span>위탁 가방 1인 15kg 이내로 무게 재기</span></label>
-      <label><input type="checkbox" id="c-fold"><span>쇼핑 짐용 접이식 보조가방</span></label>
-      <label><input type="checkbox" id="c-day"><span>관광용 작은 배낭이나 크로스백</span></label>
-    </fieldset>
-    <fieldset><legend>전자기기</legend>
-      <label><input type="checkbox" id="c-batt"><span>보조배터리 2개<small>기내 가방에만, 1인 2개까지, 기내 사용·충전 금지</small></span></label>
-      <label><input type="checkbox" id="c-laptop"><span>노트북과 충전기<small>기내 가방</small></span></label>
-      <label><input type="checkbox" id="c-charger"><span>휴대폰 충전기 4개, 멀티탭</span></label>
-      <label><input type="checkbox" id="c-plug"><span>돼지코 2~3개<small>일본은 100V, 납작한 2구</small></span></label>
-      <label><input type="checkbox" id="c-esim"><span>eSIM 4명분 또는 로밍<small>부모님 휴대폰 eSIM 지원 여부 확인</small></span></label>
-    </fieldset>
-    <fieldset><legend>옷과 세면</legend>
-      <label><input type="checkbox" id="c-coat"><span>패딩, 목도리, 장갑, 모자, 핫팩</span></label>
-      <label><input type="checkbox" id="c-shoes"><span>미끄럽지 않은 운동화, 두꺼운 양말</span></label>
-      <label><input type="checkbox" id="c-under"><span>속옷·양말 4일분, 잠옷</span></label>
-      <label><input type="checkbox" id="c-umb"><span>접이식 우산 4개</span></label>
-      <label><input type="checkbox" id="c-neck"><span>목베개<small>2일차 버스 이동이 깁니다</small></span></label>
-      <label><input type="checkbox" id="c-razor"><span>수동 면도기, 면도 크림<small>위탁 가방에</small></span></label>
-      <label><input type="checkbox" id="c-skin"><span>선크림, 로션, 립밤, 핸드크림<small>100ml 넘는 액체는 위탁 가방에</small></span></label>
-    </fieldset>
-    <fieldset><legend>약</legend>
-      <label><input type="checkbox" id="c-med"><span>밴드, 소독약, 소화제, 감기약</span></label>
-      <label><input type="checkbox" id="c-motion"><span>멀미약, 진통제, 파스</span></label>
-      <label><input type="checkbox" id="c-daily"><span>부모님 평소 드시는 약<small>여유 있게, 기내 가방에</small></span></label>
-    </fieldset>
-    <fieldset><legend>출발 전날 (12.26)</legend>
-      <label><input type="checkbox" id="c-wx"><span>날씨 예보 다시 확인</span></label>
-      <label><input type="checkbox" id="c-final"><span>인솔자 연락처와 확정 일정표 확인</span></label>
-      <label><input type="checkbox" id="c-ride"><span>공항 이동 수단 확정, 알람 설정</span></label>
-      <label><input type="checkbox" id="c-full"><span>휴대폰과 보조배터리 완충</span></label>
-    </fieldset>
-  </div>
+  <div class="sec-head"><span class="k num">06</span><h2>준비물</h2></div>
+  <div class="who" role="tablist" aria-label="누구의 준비물인지 고르기"><button type="button" role="tab" data-w="all" aria-selected="true"><b>공통</b><span class="num" id="n-all"></span></button><button type="button" role="tab" data-w="soo" aria-selected="false"><b>수훈</b><span class="num" id="n-soo"></span></button><button type="button" role="tab" data-w="sis" aria-selected="false"><b>누나</b><span class="num" id="n-sis"></span></button><button type="button" role="tab" data-w="dad" aria-selected="false"><b>아버지</b><span class="num" id="n-dad"></span></button><button type="button" role="tab" data-w="mom" aria-selected="false"><b>어머니</b><span class="num" id="n-mom"></span></button></div>
+  <div class="prog"><div class="n num"><span id="done">0</span><small> / <span id="total">0</span></small></div><div class="bar"><i id="bar"></i></div><button type="button" id="edit" aria-pressed="false">목록 편집</button></div>
+  <p class="docnote" id="docnote" hidden>QR코드와 여권 사진은 이 페이지에 올리지 않았습니다. 각자 휴대폰 사진첩에 저장해 두고, 저장했으면 아래 항목에 체크하십시오.</p>
+  <p class="sync" id="sync" role="status">목록을 불러오는 중입니다.</p>
+  <div class="cl" id="cl"></div>
+</div>
 </div>
 
 <style>
@@ -430,6 +459,7 @@ p{margin:0}
 .foot .src{margin-top:24px;font-size:.75rem;opacity:.7;line-height:1.7}
 @media (max-width:820px){.tel{grid-template-columns:1fr 1fr}}
 </style>
+<div class="undo" id="undo" hidden role="status"><span id="undo-t"></span><button type="button" id="undo-b">되돌리기</button></div>
 <footer class="foot" id="contact">
   <div class="wrap">
     <h2>연락처</h2>
@@ -450,55 +480,143 @@ p{margin:0}
   </div>
 </footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (function(){
-  var KEY='kyushu-trip-checklist-v1',API='/api/trip';
-  var boxes=[].slice.call(document.querySelectorAll('#cl input[type=checkbox]'));
-  var defaults={};boxes.forEach(function(b){defaults[b.id]=b.checked});
-  var syncEl=document.getElementById('sync'),busy=0;
-  function draw(){
-    var done=boxes.filter(function(b){return b.checked}).length;
-    document.getElementById('done').textContent=done;
-    document.getElementById('total').textContent=boxes.length;
-    document.getElementById('bar').style.width=(done/boxes.length*100)+'%';
-  }
-  function cache(){
-    var s={};boxes.forEach(function(b){s[b.id]=b.checked});
-    try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}
-  }
-  function say(ok){
-    syncEl.className='sync'+(ok?'':' off');
-    syncEl.textContent=ok?'모든 기기에 같은 체크 상태가 보입니다.':'서버에 연결되지 않아 이 기기에만 저장했습니다. 연결되면 다시 맞춥니다.';
-  }
-  // 서버 상태 = 기본값 위에 서버에 저장된 항목을 덮은 것
-  function apply(items){
-    boxes.forEach(function(b){b.checked=(b.id in items)?!!items[b.id]:defaults[b.id]});
-    cache();draw();
-  }
+  var KEY='kyushu-trip-list-v3',TAB='kyushu-trip-who',API='/api/trip';
+  var PEOPLE=[["all", "공통"], ["soo", "수훈"], ["sis", "누나"], ["dad", "아버지"], ["mom", "어머니"]],DEFAULTS=[{"id":"all-000","w":"all","g":"서류와 돈","t":"여권 사본과 여권 사진 2장","n":"분실 대비, 여권과 다른 가방에","on":false,"o":10},{"id":"all-001","w":"all","g":"서류와 돈","t":"환전 24만 엔","n":"","on":true,"o":20},{"id":"all-002","w":"all","g":"서류와 돈","t":"가이드·기사 경비 16,000엔 봉투에 분리","n":"","on":false,"o":30},{"id":"all-003","w":"all","g":"서류와 돈","t":"해외 결제 카드 (VISA·마스터)","n":"","on":true,"o":40},{"id":"all-004","w":"all","g":"서류와 돈","t":"여행자보험 확인","n":"증권은 휴대폰에 저장","on":false,"o":50},{"id":"all-005","w":"all","g":"서류와 돈","t":"예약 문자와 비상연락처 가족 공유","n":"","on":false,"o":60},{"id":"all-006","w":"all","g":"입국 준비","t":"Visit Japan Web 4명 등록","n":"","on":true,"o":70},{"id":"all-007","w":"all","g":"입국 준비","t":"호텔 이름과 주소 메모","n":"종이 입국카드 대비","on":false,"o":80},{"id":"all-008","w":"all","g":"입국 준비","t":"볼펜 1~2자루","n":"","on":false,"o":90},{"id":"all-009","w":"all","g":"가방","t":"캐리어 3개","n":"","on":true,"o":100},{"id":"all-010","w":"all","g":"가방","t":"위탁 가방 1인 15kg 이내로 무게 재기","n":"","on":false,"o":110},{"id":"all-011","w":"all","g":"가방","t":"쇼핑 짐용 접이식 보조가방","n":"","on":false,"o":120},{"id":"all-012","w":"all","g":"전자기기","t":"보조배터리 2개","n":"기내 가방에만, 1인 2개까지, 기내 사용·충전 금지","on":false,"o":130},{"id":"all-013","w":"all","g":"전자기기","t":"멀티탭","n":"","on":false,"o":140},{"id":"all-014","w":"all","g":"전자기기","t":"돼지코 2~3개","n":"일본은 100V, 납작한 2구","on":false,"o":150},{"id":"all-015","w":"all","g":"약과 날씨 대비","t":"밴드, 소독약, 소화제, 감기약","n":"","on":false,"o":160},{"id":"all-016","w":"all","g":"약과 날씨 대비","t":"멀미약, 진통제, 파스","n":"","on":false,"o":170},{"id":"all-017","w":"all","g":"약과 날씨 대비","t":"접이식 우산 4개","n":"","on":false,"o":180},{"id":"all-018","w":"all","g":"약과 날씨 대비","t":"핫팩 넉넉히","n":"","on":false,"o":190},{"id":"all-019","w":"all","g":"출발 전날 (12.26)","t":"날씨 예보 다시 확인","n":"","on":false,"o":200},{"id":"all-020","w":"all","g":"출발 전날 (12.26)","t":"인솔자 연락처와 확정 일정표 확인","n":"","on":false,"o":210},{"id":"all-021","w":"all","g":"출발 전날 (12.26)","t":"공항 이동 수단 확정, 알람 설정","n":"","on":false,"o":220},{"id":"soo-022","w":"soo","g":"서류","t":"여권","n":"만료일 확인","on":false,"o":230},{"id":"soo-023","w":"soo","g":"서류","t":"Visit Japan Web QR코드 저장","n":"스크린샷을 내 휴대폰 사진첩에","on":false,"o":240},{"id":"soo-024","w":"soo","g":"전자기기","t":"휴대폰과 충전기","n":"전날 완충","on":false,"o":250},{"id":"soo-025","w":"soo","g":"전자기기","t":"eSIM 또는 로밍","n":"출발 전날 설치","on":false,"o":260},{"id":"soo-026","w":"soo","g":"전자기기","t":"노트북과 충전기","n":"기내 가방","on":false,"o":270},{"id":"soo-027","w":"soo","g":"옷","t":"패딩, 목도리, 장갑, 모자","n":"","on":false,"o":280},{"id":"soo-028","w":"soo","g":"옷","t":"미끄럽지 않은 운동화, 두꺼운 양말","n":"","on":false,"o":290},{"id":"soo-029","w":"soo","g":"옷","t":"속옷·양말 4일분, 잠옷","n":"","on":false,"o":300},{"id":"soo-030","w":"soo","g":"세면과 소지품","t":"로션, 립밤, 핸드크림","n":"100ml 넘는 액체는 위탁 가방에","on":false,"o":310},{"id":"soo-031","w":"soo","g":"세면과 소지품","t":"수동 면도기, 면도 크림","n":"위탁 가방에","on":false,"o":320},{"id":"soo-032","w":"soo","g":"세면과 소지품","t":"목베개","n":"2일차 버스 이동이 깁니다","on":false,"o":330},{"id":"soo-033","w":"soo","g":"세면과 소지품","t":"관광용 작은 가방","n":"","on":false,"o":340},{"id":"sis-034","w":"sis","g":"서류","t":"여권","n":"만료일 확인","on":false,"o":350},{"id":"sis-035","w":"sis","g":"서류","t":"Visit Japan Web QR코드 저장","n":"스크린샷을 내 휴대폰 사진첩에","on":false,"o":360},{"id":"sis-036","w":"sis","g":"전자기기","t":"휴대폰과 충전기","n":"전날 완충","on":false,"o":370},{"id":"sis-037","w":"sis","g":"전자기기","t":"eSIM 또는 로밍","n":"출발 전날 설치","on":false,"o":380},{"id":"sis-038","w":"sis","g":"옷","t":"패딩, 목도리, 장갑, 모자","n":"","on":false,"o":390},{"id":"sis-039","w":"sis","g":"옷","t":"미끄럽지 않은 운동화, 두꺼운 양말","n":"","on":false,"o":400},{"id":"sis-040","w":"sis","g":"옷","t":"속옷·양말 4일분, 잠옷","n":"","on":false,"o":410},{"id":"sis-041","w":"sis","g":"세면과 소지품","t":"로션, 립밤, 핸드크림","n":"100ml 넘는 액체는 위탁 가방에","on":false,"o":420},{"id":"sis-042","w":"sis","g":"세면과 소지품","t":"목베개","n":"2일차 버스 이동이 깁니다","on":false,"o":430},{"id":"sis-043","w":"sis","g":"세면과 소지품","t":"관광용 작은 가방","n":"","on":false,"o":440},{"id":"dad-044","w":"dad","g":"서류","t":"여권","n":"만료일 확인","on":false,"o":450},{"id":"dad-045","w":"dad","g":"서류","t":"Visit Japan Web QR코드 저장","n":"스크린샷을 내 휴대폰 사진첩에","on":false,"o":460},{"id":"dad-046","w":"dad","g":"전자기기","t":"휴대폰과 충전기","n":"전날 완충","on":false,"o":470},{"id":"dad-047","w":"dad","g":"전자기기","t":"eSIM 또는 로밍","n":"eSIM 지원 여부 먼저 확인","on":false,"o":480},{"id":"dad-048","w":"dad","g":"옷","t":"패딩, 목도리, 장갑, 모자","n":"","on":false,"o":490},{"id":"dad-049","w":"dad","g":"옷","t":"미끄럽지 않은 운동화, 두꺼운 양말","n":"","on":false,"o":500},{"id":"dad-050","w":"dad","g":"옷","t":"속옷·양말 4일분, 잠옷","n":"","on":false,"o":510},{"id":"dad-051","w":"dad","g":"세면과 소지품","t":"로션, 립밤, 핸드크림","n":"100ml 넘는 액체는 위탁 가방에","on":false,"o":520},{"id":"dad-052","w":"dad","g":"세면과 소지품","t":"평소 드시는 약","n":"여유 있게, 기내 가방에","on":false,"o":530},{"id":"dad-053","w":"dad","g":"세면과 소지품","t":"목베개","n":"2일차 버스 이동이 깁니다","on":false,"o":540},{"id":"dad-054","w":"dad","g":"세면과 소지품","t":"관광용 작은 가방","n":"","on":false,"o":550},{"id":"mom-055","w":"mom","g":"서류","t":"여권","n":"만료일 확인","on":false,"o":560},{"id":"mom-056","w":"mom","g":"서류","t":"Visit Japan Web QR코드 저장","n":"스크린샷을 내 휴대폰 사진첩에","on":false,"o":570},{"id":"mom-057","w":"mom","g":"전자기기","t":"휴대폰과 충전기","n":"전날 완충","on":false,"o":580},{"id":"mom-058","w":"mom","g":"전자기기","t":"eSIM 또는 로밍","n":"eSIM 지원 여부 먼저 확인","on":false,"o":590},{"id":"mom-059","w":"mom","g":"옷","t":"패딩, 목도리, 장갑, 모자","n":"","on":false,"o":600},{"id":"mom-060","w":"mom","g":"옷","t":"미끄럽지 않은 운동화, 두꺼운 양말","n":"","on":false,"o":610},{"id":"mom-061","w":"mom","g":"옷","t":"속옷·양말 4일분, 잠옷","n":"","on":false,"o":620},{"id":"mom-062","w":"mom","g":"세면과 소지품","t":"로션, 립밤, 핸드크림","n":"100ml 넘는 액체는 위탁 가방에","on":false,"o":630},{"id":"mom-063","w":"mom","g":"세면과 소지품","t":"평소 드시는 약","n":"여유 있게, 기내 가방에","on":false,"o":640},{"id":"mom-064","w":"mom","g":"세면과 소지품","t":"목베개","n":"2일차 버스 이동이 깁니다","on":false,"o":650},{"id":"mom-065","w":"mom","g":"세면과 소지품","t":"관광용 작은 가방","n":"","on":false,"o":660}],ROUTE={"pts":{"saga":{"ko":"사가 공항","lat":33.15329,"lng":130.30333},"keishu":{"ko":"케이슈엔","lat":33.18538,"lng":130.01442},"tshrine":{"ko":"다케오 신사","lat":33.18843,"lng":130.02114},"tlib":{"ko":"다케오 시립 도서관","lat":33.18913,"lng":130.02366},"okawa":{"ko":"오카와치야마","lat":33.2339,"lng":129.89172},"hotel":{"ko":"센트럴 호텔 이마리","lat":33.27184,"lng":129.87726},"kamado":{"ko":"벳푸 가마도 지옥","lat":33.31645,"lng":131.47245},"kinrin":{"ko":"유후인 긴린코","lat":33.26672,"lng":131.36904},"jion":{"ko":"지온노타키 폭포","lat":33.26483,"lng":131.06836},"mameda":{"ko":"히타 마메다마치","lat":33.32563,"lng":130.93703},"dazaifu":{"ko":"다자이후 텐만구","lat":33.5215,"lng":130.5349},"tower":{"ko":"후쿠오카 타워·모모치 해변","lat":33.59327,"lng":130.35149},"lala":{"ko":"라라포트 후쿠오카","lat":33.56477,"lng":130.44032}},"days":{"1":{"seq":["saga","keishu","tshrine","tlib","okawa","hotel"],"legs":[{"from":"saga","to":"keishu","min":48,"km":41},{"from":"keishu","to":"tshrine","min":4,"km":2},{"from":"tshrine","to":"tlib","min":2,"km":1},{"from":"tlib","to":"okawa","min":25,"km":22},{"from":"okawa","to":"hotel","min":9,"km":6}],"line":[[33.1537,130.3034],[33.1609,130.29],[33.1817,130.2994],[33.1902,130.2871],[33.1945,130.2705],[33.2017,130.2656],[33.2072,130.2687],[33.2116,130.2626],[33.2188,130.264],[33.2214,130.196],[33.2246,130.1882],[33.2175,130.1718],[33.2204,130.169],[33.2199,130.1584],[33.2001,130.1458],[33.1968,130.1411],[33.1863,130.1411],[33.1811,130.1378],[33.1885,130.0977],[33.1872,130.0881],[33.1854,130.0849],[33.1824,130.085],[33.1794,130.0769],[33.1806,130.0726],[33.1851,130.0695],[33.1833,130.0644],[33.1848,130.0661],[33.1859,130.0615],[33.1838,130.0567],[33.1854,130.0492],[33.1839,130.0395],[33.1864,130.0358],[33.188,130.0222],[33.1828,130.0227],[33.1797,130.0173],[33.1851,130.0138],[33.1903,130.013],[33.1919,130.0189],[33.1884,130.0211],[33.1893,130.0236],[33.1921,130.0239],[33.195,130.0293],[33.2048,130.0203],[33.2047,130.0163],[33.2122,130.0114],[33.2161,130.0024],[33.2153,129.9803],[33.2272,129.9722],[33.2277,129.9603],[33.2365,129.9512],[33.2398,129.9371],[33.2478,129.9316],[33.2602,129.9318],[33.2592,129.9239],[33.2644,129.9075],[33.2591,129.8997],[33.2618,129.8943],[33.2479,129.8876],[33.2349,129.8934],[33.2335,129.8919],[33.2349,129.8934],[33.2476,129.8876],[33.2598,129.8932],[33.2606,129.8836],[33.2687,129.8784],[33.2691,129.8758],[33.2718,129.8773]],"min":88,"km":72},"2":{"seq":["hotel","kamado","kinrin","jion","mameda","hotel"],"legs":[{"from":"hotel","to":"kamado","min":153,"km":185},{"from":"kamado","to":"kinrin","min":29,"km":20},{"from":"kinrin","to":"jion","min":28,"km":36},{"from":"jion","to":"mameda","min":17,"km":22},{"from":"mameda","to":"hotel","min":94,"km":114}],"line":[[33.2718,129.8773],[33.2591,129.9243],[33.2659,129.9553],[33.2504,129.994],[33.2638,130.041],[33.2584,130.0805],[33.2936,130.2],[33.3125,130.2094],[33.3077,130.24],[33.3285,130.2913],[33.3675,130.4568],[33.3948,130.5001],[33.4035,130.5852],[33.3947,130.6154],[33.4047,130.6787],[33.3649,130.7697],[33.3682,130.8196],[33.3267,130.8634],[33.3415,130.9421],[33.3102,130.9917],[33.2819,131.0913],[33.2739,131.1573],[33.2401,131.1723],[33.2244,131.2011],[33.2538,131.2661],[33.2497,131.2951],[33.2583,131.3295],[33.2931,131.3559],[33.306,131.4045],[33.3493,131.435],[33.3472,131.4558],[33.3167,131.4526],[33.3098,131.4621],[33.3161,131.4727],[33.2705,131.4438],[33.2748,131.4124],[33.2576,131.3802],[33.267,131.3695],[33.2497,131.2951],[33.2538,131.2661],[33.2244,131.2014],[33.24,131.1724],[33.2681,131.1654],[33.2781,131.1463],[33.2824,131.0926],[33.265,131.0688],[33.2539,131.012],[33.2866,131.0046],[33.2878,130.9924],[33.2976,130.9895],[33.2981,130.9581],[33.3139,130.9379],[33.3256,130.937],[33.3352,130.9405],[33.3401,130.9299],[33.3268,130.8625],[33.3663,130.8251],[33.3649,130.7691],[33.4044,130.68],[33.3946,130.6149],[33.4034,130.5852],[33.3947,130.5002],[33.3669,130.4555],[33.3284,130.2913],[33.3076,130.24],[33.311,130.2104],[33.2936,130.2],[33.2584,130.0805],[33.2638,130.0404],[33.2499,129.9938],[33.2659,129.9553],[33.2591,129.9243],[33.2718,129.8773]],"min":322,"km":378},"3":{"seq":["hotel","dazaifu","tower","lala","hotel"],"legs":[{"from":"hotel","to":"dazaifu","min":78,"km":91},{"from":"dazaifu","to":"tower","min":28,"km":25},{"from":"tower","to":"lala","min":14,"km":13},{"from":"lala","to":"hotel","min":66,"km":80}],"line":[[33.2718,129.8773],[33.2745,129.8821],[33.2733,129.891],[33.2841,129.8988],[33.3066,129.9261],[33.3381,129.9313],[33.343,129.9343],[33.3617,129.9345],[33.3789,129.9533],[33.3857,129.948],[33.3982,129.9569],[33.4034,129.9722],[33.4139,129.9835],[33.4239,129.9873],[33.4286,129.9827],[33.4352,130.0063],[33.4378,130.0314],[33.4432,130.0424],[33.4517,130.0446],[33.4529,130.0419],[33.4658,130.0361],[33.4877,130.0498],[33.4939,130.0483],[33.4974,130.0621],[33.5018,130.0695],[33.5012,130.0776],[33.5091,130.1015],[33.5077,130.1195],[33.5132,130.1365],[33.5166,130.1394],[33.5169,130.1541],[33.5332,130.1913],[33.5415,130.2005],[33.572,130.2523],[33.575,130.2627],[33.5724,130.2713],[33.5731,130.2851],[33.5694,130.293],[33.5684,130.3156],[33.5567,130.3203],[33.554,130.324],[33.5454,130.3564],[33.5464,130.3722],[33.5389,130.4063],[33.5424,130.4387],[33.5645,130.4649],[33.5454,130.4837],[33.537,130.4867],[33.5272,130.4951],[33.52,130.4956],[33.5142,130.5044],[33.5086,130.5238],[33.5212,130.5315],[33.5219,130.5345],[33.5212,130.5315],[33.514,130.5283],[33.5134,130.5159],[33.5111,130.5151],[33.5116,130.5087],[33.5191,130.4965],[33.5269,130.4951],[33.5369,130.4864],[33.5453,130.4835],[33.5628,130.4673],[33.5781,130.4458],[33.5972,130.4319],[33.5946,130.4241],[33.6018,130.4106],[33.6075,130.408],[33.5997,130.3886],[33.6004,130.3677],[33.5949,130.3567],[33.5931,130.3575],[33.5935,130.3514],[33.594,130.3564],[33.6005,130.3676],[33.5998,130.3889],[33.6077,130.4079],[33.6018,130.4107],[33.5889,130.4308],[33.5808,130.4228],[33.5677,130.4329],[33.5642,130.4407],[33.5577,130.4454],[33.5455,130.4428],[33.543,130.4401],[33.5388,130.4063],[33.5463,130.3721],[33.5453,130.3564],[33.5539,130.3239],[33.5567,130.3202],[33.5683,130.3158],[33.5692,130.2937],[33.573,130.2852],[33.5723,130.2713],[33.5749,130.2614],[33.5631,130.2356],[33.5528,130.2228],[33.5412,130.2002],[33.5328,130.1907],[33.5175,130.156],[33.5166,130.1394],[33.5132,130.1367],[33.5077,130.1195],[33.5091,130.1015],[33.5012,130.0776],[33.5018,130.0695],[33.4974,130.0621],[33.4941,130.0485],[33.4877,130.0498],[33.4658,130.0361],[33.4529,130.0419],[33.4516,130.0449],[33.4434,130.0427],[33.4377,130.0315],[33.4351,130.0063],[33.4285,129.9828],[33.424,129.9874],[33.4139,129.9836],[33.4034,129.9724],[33.3982,129.9569],[33.3857,129.948],[33.3789,129.9533],[33.3643,129.9396],[33.362,129.9347],[33.343,129.9343],[33.3381,129.9313],[33.3066,129.9261],[33.2841,129.8988],[33.2735,129.8915],[33.2745,129.8821],[33.2718,129.8773]],"min":186,"km":210},"4":{"seq":["hotel","saga"],"legs":[{"from":"hotel","to":"saga","min":58,"km":56}],"line":[[33.2718,129.8773],[33.2744,129.886],[33.2615,129.9133],[33.2591,129.9243],[33.2659,129.9553],[33.2623,129.9709],[33.2579,129.9752],[33.2504,129.9941],[33.2556,130.0028],[33.255,130.0158],[33.2625,130.0322],[33.2638,130.0404],[33.2637,130.0538],[33.2577,130.0723],[33.2584,130.0805],[33.2724,130.1132],[33.2717,130.1351],[33.2734,130.1426],[33.281,130.1569],[33.2825,130.1563],[33.2828,130.1605],[33.2905,130.1688],[33.2936,130.2007],[33.2497,130.2374],[33.243,130.2487],[33.2431,130.2579],[33.2192,130.2576],[33.2188,130.264],[33.2111,130.2628],[33.2072,130.2687],[33.2014,130.2656],[33.1944,130.2707],[33.1902,130.2871],[33.1817,130.2994],[33.1609,130.29],[33.1537,130.3034]],"min":58,"km":56}}};
+  var list={},busy=0,editing=false,form=null,lastDel=null,undoTimer=0,who='all';
+  var root=document.getElementById('cl'),sec=document.getElementById('checklist'),syncEl=document.getElementById('sync');
+  DEFAULTS.forEach(function(d){list[d.id]={w:d.w,g:d.g,t:d.t,n:d.n,on:d.on,o:d.o}});
+  try{var c=JSON.parse(localStorage.getItem(KEY)||'null');if(c&&typeof c==='object'&&Object.keys(c).length)list=c}catch(e){}
+  try{var w0=localStorage.getItem(TAB);if(PEOPLE.some(function(p){return p[0]===w0}))who=w0}catch(e){}
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+  function cache(){try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){}}
+  function say(ok,msg){syncEl.className='sync'+(ok?'':' off');syncEl.textContent=msg||(ok?'모든 기기에 같은 목록이 보입니다.':'서버에 연결되지 않았습니다. 연결되면 다시 맞춥니다.')}
   function call(body){
     var o=body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'};
-    return fetch(API,o).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()});
+    return fetch(API,o).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d&&d.error||r.status);return d})});
+  }
+  function send(body){
+    busy++;
+    return call(body).then(function(d){busy--;if(d.list&&!busy&&!form){list=d.list;cache();draw()}say(true)}).catch(function(e){busy--;say(false,/[가-힣]/.test(e.message)?e.message:null)});
   }
   function pull(){
-    if(busy)return;
-    call().then(function(d){if(!busy){apply(d.items||{});say(true)}}).catch(function(){say(false)});
+    if(busy||form)return;
+    call().then(function(d){
+      if(busy||form)return;
+      if(!d.list){send({op:'seed',items:DEFAULTS});return}
+      list=d.list;cache();draw();say(true);
+    }).catch(function(){say(false)});
   }
-  var saved=null;
-  try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
-  if(saved)boxes.forEach(function(b){if(b.id in saved)b.checked=!!saved[b.id]});
+  function mine(){return Object.keys(list).filter(function(k){return (list[k].w||'all')===who}).sort(function(a,b){return list[a].o-list[b].o||(a<b?-1:1)})}
+  function openForm(g,id){form={g:g,id:id||null};draw();var f=root.querySelector('.form input');if(f)f.focus()}
+  function buildForm(g,id){
+    var it=id?list[id]:{t:'',n:''},f=el('form','form');
+    var t=el('input');t.type='text';t.id='f-text';t.maxLength=80;t.placeholder='항목 이름';t.value=it.t;t.setAttribute('aria-label','항목 이름');
+    var n=el('input');n.type='text';n.id='f-note';n.maxLength=120;n.placeholder='메모 (선택)';n.value=it.n||'';n.setAttribute('aria-label','메모');
+    var row=el('div'),ok=el('button','ok',id?'저장':'추가'),no=el('button',null,'취소');ok.type='submit';no.type='button';
+    row.appendChild(ok);row.appendChild(no);f.appendChild(t);f.appendChild(n);f.appendChild(row);
+    no.addEventListener('click',function(){form=null;draw()});
+    f.addEventListener('submit',function(e){
+      e.preventDefault();var text=t.value.trim();if(!text){t.focus();return}
+      var nid=id||('u-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+      var max=0;Object.keys(list).forEach(function(k){max=Math.max(max,list[k].o||0)});
+      var item={id:nid,w:id?list[id].w:who,g:g,t:text,n:n.value.trim(),o:id?list[id].o:max+10};
+      list[nid]={w:item.w,g:item.g,t:item.t,n:item.n,on:id?list[id].on:false,o:item.o};
+      form=null;cache();draw();send({op:'put',item:item});
+    });
+    return f;
+  }
+  function draw(){
+    root.textContent='';
+    PEOPLE.forEach(function(p){
+      var t=0,d=0;Object.keys(list).forEach(function(k){if((list[k].w||'all')===p[0]){t++;if(list[k].on)d++}});
+      document.getElementById('n-'+p[0]).textContent=d+' / '+t;
+      var b=document.querySelector('.who [data-w="'+p[0]+'"]');b.setAttribute('aria-selected',p[0]===who);
+    });
+    document.getElementById('docnote').hidden=(who==='all');
+    var ks=mine(),groups=[],total=ks.length,done=0;
+    ks.forEach(function(k){if(list[k].on)done++;if(groups.indexOf(list[k].g)<0)groups.push(list[k].g)});
+    if(form&&groups.indexOf(form.g)<0)groups.push(form.g);
+    if(editing&&groups.indexOf('기타')<0)groups.push('기타');
+    groups.forEach(function(g){
+      var fs=el('fieldset');fs.appendChild(el('legend',null,g));
+      ks.forEach(function(id){
+        var it=list[id];if(it.g!==g)return;
+        if(form&&form.id===id){fs.appendChild(buildForm(g,id));return}
+        var row=el('div','row'),lab=el('label'),cb=el('input'),sp=el('span');
+        cb.type='checkbox';cb.id=id;cb.checked=!!it.on;sp.appendChild(document.createTextNode(it.t));
+        if(it.n)sp.appendChild(el('small',null,it.n));
+        lab.appendChild(cb);lab.appendChild(sp);row.appendChild(lab);
+        var acts=el('div','acts'),ed=el('button',null,'수정'),del=el('button','del','삭제');ed.type=del.type='button';
+        ed.setAttribute('aria-label',it.t+' 수정');del.setAttribute('aria-label',it.t+' 삭제');
+        ed.addEventListener('click',function(){openForm(g,id)});
+        del.addEventListener('click',function(){
+          lastDel={id:id,it:list[id]};delete list[id];cache();draw();send({op:'del',id:id});
+          document.getElementById('undo-t').textContent='"'+lastDel.it.t+'" 항목을 지웠습니다.';
+          var u=document.getElementById('undo');u.hidden=false;clearTimeout(undoTimer);undoTimer=setTimeout(function(){u.hidden=true},8000);
+        });
+        acts.appendChild(ed);acts.appendChild(del);row.appendChild(acts);fs.appendChild(row);
+      });
+      if(form&&form.g===g&&!form.id)fs.appendChild(buildForm(g,null));
+      else{var add=el('button','add','+ 항목 추가');add.type='button';add.addEventListener('click',function(){openForm(g,null)});fs.appendChild(add)}
+      root.appendChild(fs);
+    });
+    document.getElementById('done').textContent=done;
+    document.getElementById('total').textContent=total;
+    document.getElementById('bar').style.width=(total?done/total*100:0)+'%';
+  }
+  root.addEventListener('change',function(e){
+    var b=e.target;if(!b||b.type!=='checkbox'||!list[b.id])return;
+    list[b.id].on=b.checked;cache();draw();send({op:'set',id:b.id,on:b.checked});
+  });
+  document.querySelector('.who').addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b)return;who=b.getAttribute('data-w');form=null;
+    try{localStorage.setItem(TAB,who)}catch(x){}draw();
+  });
+  document.getElementById('edit').addEventListener('click',function(){
+    editing=!editing;form=null;sec.classList.toggle('editing',editing);
+    this.setAttribute('aria-pressed',editing);this.textContent=editing?'편집 마치기':'목록 편집';draw();
+  });
+  document.getElementById('undo-b').addEventListener('click',function(){
+    if(!lastDel)return;var d=lastDel;lastDel=null;document.getElementById('undo').hidden=true;
+    list[d.id]=d.it;cache();draw();
+    busy++;call({op:'put',item:{id:d.id,w:d.it.w,g:d.it.g,t:d.it.t,n:d.it.n,o:d.it.o}}).then(function(){busy--;if(d.it.on)return send({op:'set',id:d.id,on:true});pull()}).catch(function(){busy--;say(false)});
+  });
   draw();pull();
-  document.getElementById('cl').addEventListener('change',function(e){
-    var b=e.target;if(!b||b.type!=='checkbox')return;
-    cache();draw();busy++;
-    call({id:b.id,on:b.checked}).then(function(d){busy--;if(!busy)apply(d.items||{});say(true)}).catch(function(){busy--;say(false)});
-  });
-  document.getElementById('reset').addEventListener('click',function(){
-    boxes.forEach(function(b){b.checked=defaults[b.id]});cache();draw();busy++;
-    call({reset:1}).then(function(d){busy--;if(!busy)apply(d.items||{});say(true)}).catch(function(){busy--;say(false)});
-  });
   (function(){var d=Math.ceil((new Date('2026-12-27T00:00:00+09:00')-Date.now())/864e5),e=document.getElementById('dday');e.textContent=d>0?'출발 D-'+d:(d>-4?'여행 '+(1-d)+'일차':'');})();
   setInterval(function(){if(!document.hidden)pull()},8000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)pull()});
+
+  // 지도 — 지도 라이브러리나 타일이 안 받아져도 나머지 페이지는 그대로 돈다
+  try{(function(){
+    if(!window.L)return;
+    var map=L.map('map',{scrollWheelZoom:false});
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'&copy; OpenStreetMap 기여자'}).addTo(map);
+    var layers={},nums={};
+    ['1','2','3','4'].forEach(function(d){
+      var D=ROUTE.days[d],g=L.featureGroup();
+      L.polyline(D.line,{color:'#1d2f4f',weight:4,opacity:.85}).addTo(g);
+      D.seq.forEach(function(k,i){
+        var p=ROUTE.pts[k],stay=k==='hotel';
+        if(i===D.seq.length-1&&k===D.seq[0])return;
+        var m=L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:'<div class="pin'+(stay?' stay':'')+'">'+(stay?'宿':(i+(D.seq[0]==='hotel'?0:1)))+'</div>',iconSize:[26,26],iconAnchor:[13,13]}),title:p.ko});
+        var box=document.createElement('div'),b=document.createElement('b'),a=document.createElement('a');
+        b.textContent=p.ko;a.href='https://www.google.com/maps/search/?api=1&query='+p.lat+','+p.lng;a.target='_blank';a.rel='noopener';a.textContent='구글 지도에서 보기';
+        box.appendChild(b);box.appendChild(document.createTextNode(d+'일차 · '));box.appendChild(a);m.bindPopup(box);m.addTo(g);
+      });
+      layers[d]=g;
+    });
+    function show(d){
+      var b=null;
+      Object.keys(layers).forEach(function(k){var on=d==='0'||d===k;if(on){layers[k].addTo(map);b=b?b.extend(layers[k].getBounds()):L.latLngBounds(layers[k].getBounds())}else map.removeLayer(layers[k])});
+      if(b)map.fitBounds(b.pad(.08));
+      [].forEach.call(document.querySelectorAll('.mapbar button'),function(x){x.setAttribute('aria-pressed',x.getAttribute('data-d')===d)});
+    }
+    document.querySelector('.mapbar').addEventListener('click',function(e){var b=e.target.closest('button');if(b)show(b.getAttribute('data-d'))});
+    show('0');
+  })()}catch(e){document.getElementById('map').textContent='지도를 불러오지 못했습니다.'}
 })();
 </script>
 </body>
