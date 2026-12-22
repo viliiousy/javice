@@ -11,7 +11,7 @@ const { fbFetch } = require('../lib/fb-admin');
 const BASE = '/trip_shared/kyushu2612';
 const IDS = new Set(['c-passport', 'c-copy', 'c-yen', 'c-guide', 'c-card', 'c-ins', 'c-share', 'c-vjw', 'c-qr', 'c-addr', 'c-pen',
   'c-bag', 'c-weight', 'c-fold', 'c-day', 'c-batt', 'c-laptop', 'c-charger', 'c-plug', 'c-esim', 'c-coat', 'c-shoes', 'c-under',
-  'c-umb', 'c-razor', 'c-skin', 'c-med', 'c-motion', 'c-daily', 'c-wx', 'c-final', 'c-ride', 'c-full']);
+  'c-umb', 'c-neck', 'c-razor', 'c-skin', 'c-med', 'c-motion', 'c-daily', 'c-wx', 'c-final', 'c-ride', 'c-full']);
 
 function readBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;
