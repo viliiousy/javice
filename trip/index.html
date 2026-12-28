@@ -204,6 +204,12 @@ html.open #gate{display:none}
   .mapbar button{font:inherit;font-size:.9rem;font-weight:500;background:none;border:1px solid var(--ink);color:var(--ink);padding:6px 16px;cursor:pointer}
   .mapbar button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
   #map{height:480px;border:1px solid var(--ink);background:var(--rule);z-index:0}
+  #map2{height:440px;border:1px solid var(--ink);background:var(--rule);z-index:0;margin-bottom:8px}
+  #map2 .leaflet-tile-pane{filter:grayscale(.6) contrast(1.05)}
+  .pin.shop{background:#2f6b4f;box-shadow:0 0 0 1px #2f6b4f}
+  .leaflet-popup-content a{color:var(--shu);font-weight:600}
+  .eat.nn{counter-reset:e}.eat.nn li{counter-increment:e}.eat.nn b::before{content:counter(e);display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ai);color:#fff;font:700 12px/1 var(--sans);margin-right:8px;vertical-align:2px}
+  .eat.nn li:nth-last-child(-n+2) b::before{background:#2f6b4f}
   #map .leaflet-tile-pane{filter:grayscale(.75) contrast(1.05)}
   .pin{background:var(--ai);color:#fff;border:2px solid #fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font:700 12px/1 var(--sans);box-shadow:0 0 0 1px var(--ai)}
   .pin.stay{background:var(--shu);box-shadow:0 0 0 1px var(--shu)}
@@ -215,7 +221,7 @@ html.open #gate{display:none}
   .drive dt{font-size:.75rem;font-weight:600;letter-spacing:.12em;color:var(--mute)}
   .drive dd{margin:4px 0 0;font-family:var(--serif);font-weight:700;font-size:1.2rem}
   .drive small{display:block;font-family:var(--sans);font-weight:400;font-size:.85rem;color:var(--mute)}
-  @media (max-width:820px){#map{height:380px}.drive{grid-template-columns:1fr 1fr}}
+  @media (max-width:820px){#map2{height:360px}#map{height:380px}.drive{grid-template-columns:1fr 1fr}}
   </style>
   <div class="mapbar" role="group" aria-label="지도에 표시할 날짜"><button type="button" data-d="0" aria-pressed="true">전체</button><button type="button" data-d="1" aria-pressed="false">1일차</button><button type="button" data-d="2" aria-pressed="false">2일차</button><button type="button" data-d="3" aria-pressed="false">3일차</button><button type="button" data-d="4" aria-pressed="false">4일차</button></div>
   <div id="map" aria-label="여행 경로 지도"></div>
@@ -588,7 +594,9 @@ html.open #gate{display:none}
   </ol>
   <h3 class="sub">이자카야와 야식, 편의점</h3>
   <p class="tnote">모두 이마리역에서 걸어서 5분 안쪽입니다. 영업시간은 12월 28일 구글 지도 기준이며 연말 휴무는 반영되어 있지 않을 수 있습니다. 부모님과 넷이 가신다면 자리가 넓은 구니마쓰를 먼저 권합니다.</p>
-  <ol class="eat">
+  <div id="map2" aria-label="숙소 주변 지도"></div>
+  <p class="cap">번호는 아래 목록 순서와 같습니다. 핀을 누르면 대표 메뉴와 영업시간이 나오고, 구글 지도로 길찾기를 열 수 있습니다. 宿은 호텔입니다.</p>
+  <ol class="eat nn">
     <li><b>구니마쓰<i lang="ja">Kunimatsu</i></b><span>이자카야 · 회, 굴, 생선구이, 이마리규</span><span class="num">17:30~22:00</span><span>휴무 일요일 · 긴 카운터와 개인실이 있어 4명이 가기 좋습니다</span></li>
     <li><b>곤자쿠<i lang="ja">今昔</i></b><span>이자카야 · 회, 꼬치</span><span class="num">18:00~22:30 (월 18:30부터)</span><span>휴무 일요일 · 역 바로 앞 빨간 등롱. 카운터 5석 정도, 흡연 가능</span></li>
     <li><b>이치방보시<i lang="ja">焼鳥 一番星</i></b><span>야키토리, 새우 마요</span><span class="num">18:00~23:00</span><span>휴무 수·일요일 · 인기가 많아 예약 없이는 못 들어갈 수 있습니다</span></li>
@@ -834,6 +842,22 @@ html.open #gate{display:none}
     return{show:function(){if(who==='all'){box.hidden=true;shown=null;return}box.hidden=false;if(shown!==who){shown=who;load(who)}}};
   })();
   draw();pull();
+  // 숙소 주변 지도 — 이자카야·야식·편의점 (번호는 목록 순서)
+  (function(){
+    if(!window.L||!document.getElementById('map2'))return;
+    var S=[{"ko": "구니마쓰", "ja": "Kunimatsu", "m": "이자카야 · 회, 굴, 생선구이, 이마리규", "h": "17:30~22:00", "c": "휴무 일요일", "lat": 33.272071, "lng": 129.878068}, {"ko": "곤자쿠", "ja": "今昔", "m": "이자카야 · 회, 꼬치", "h": "18:00~22:30 (월 18:30부터)", "c": "휴무 일요일", "lat": 33.272435, "lng": 129.876944}, {"ko": "이치방보시", "ja": "焼鳥 一番星", "m": "야키토리, 새우 마요", "h": "18:00~23:00", "c": "휴무 수·일요일", "lat": 33.273839, "lng": 129.877398}, {"ko": "슈쿠바", "ja": "焼きとり 宿場", "m": "야키토리, 꼬치 모둠", "h": "18:00~23:00", "c": "휴무 일요일", "lat": 33.2731555, "lng": 129.8763539}, {"ko": "갓찬코", "ja": "がっちゃんこ", "m": "이자카야 · 회 모둠, 니쿠자가", "h": "시간 정보 없음", "c": "", "lat": 33.2731285, "lng": 129.8766834}, {"ko": "사슈야", "ja": "佐州屋", "m": "야키토리", "h": "18:00~23:00", "c": "휴무 월요일", "lat": 33.272996, "lng": 129.8767}, {"ko": "하레바레", "ja": "居酒屋 晴々", "m": "이자카야 · 치킨난반, 튀김, 회", "h": "17:00~22:00", "c": "휴무 월요일", "lat": 33.2740975, "lng": 129.8788756}, {"ko": "치보 탄탄멘", "ja": "ちー坊のタンタン麺", "m": "참깨 탄탄멘, 교자, 볶음밥", "h": "18:00~새벽 02:00", "c": "휴무 없음", "lat": 33.2733039, "lng": 129.8761666}, {"ko": "로손 이마리역점", "ja": "ローソン 伊万里駅前店", "m": "편의점, ATM", "h": "24시간", "c": "", "lat": 33.2725656, "lng": 129.8761959}, {"ko": "맥스밸류 이마리역점", "ja": "マックスバリュ 伊万里駅前店", "m": "대형 마트 · 도시락, 술, 과자", "h": "24시간", "c": "", "lat": 33.2710868, "lng": 129.8751086}],H=[33.27167,129.87762];
+    var mp=L.map('map2',{scrollWheelZoom:false});
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap 기여자'}).addTo(mp);
+    function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+    var pts=[H];
+    L.marker(H,{icon:L.divIcon({className:'',html:'<div class="pin stay">宿</div>',iconSize:[26,26],iconAnchor:[13,13]}),title:'센트럴 호텔 이마리',zIndexOffset:500}).addTo(mp).bindPopup('<b>센트럴 호텔 이마리</b>숙소');
+    S.forEach(function(p,i){
+      var shop=i>=S.length-2;pts.push([p.lat,p.lng]);
+      L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:'<div class="pin'+(shop?' shop':'')+'">'+(i+1)+'</div>',iconSize:[26,26],iconAnchor:[13,13]}),title:p.ko}).addTo(mp)
+        .bindPopup('<b>'+esc(p.ko)+'</b>'+esc(p.ja)+'<br>'+esc(p.m)+'<br>'+esc(p.h)+(p.c?' · '+esc(p.c):'')+'<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.ja+' 伊万里')+'">구글 지도에서 열기</a>');
+    });
+    mp.fitBounds(pts,{padding:[32,32]});
+  })();
   // 날씨 — 페이지를 열 때마다 새로 받는다. 날씨·강수확률·기온은 일본 기상청 공식 예보(현별 JSON, 주간 + 단기)를 쓰고,
   // 기상청 주간예보에 아직 없는 날과 고지대인 유후인 기온만 Open-Meteo 지점 예보로 채운다. 실패하면 마지막으로 받은 값.
   (function(){
