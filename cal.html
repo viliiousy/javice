@@ -35,6 +35,9 @@
     <button class="line-btn" id="btnExport" type="button">백업 내보내기 (.ics)</button>
     <input type="file" id="fileIn" accept=".ics,text/calendar" hidden>
 
+    <div class="side-h"><span>되돌리기 · 백업</span></div>
+    <button class="line-btn" id="btnHist" type="button">변경 기록 보기 · 되돌리기</button>
+
     <p id="note"></p>
   </aside>
 
@@ -85,7 +88,7 @@
     <div class="row">
       <label>반복 <select id="fRep">
         <option value="">안 함</option><option value="D">매일</option><option value="W">매주</option>
-        <option value="M">매월</option><option value="Y">매년</option><option value="L">음력 매년</option>
+        <option value="M">매월 (같은 날짜)</option><option value="ML">매월 말일</option><option value="Y">매년</option><option value="L">음력 매년 (생일·제사)</option>
       </select></label>
       <label id="intWrap"><span id="intLabel">간격</span> <input type="number" id="fInt" min="1" max="99" value="1"></label>
       <label class="chk" id="lastWrap"><input type="checkbox" id="fLast"> 말일 기준</label>
@@ -93,6 +96,12 @@
       <label id="untilWrap">종료일 <input type="date" id="fUntil"></label>
     </div>
     <p class="hint" id="repHint"></p>
+    <fieldset class="scope" id="scopeWrap">
+      <legend>반복 일정 — 어디까지 적용할까요?</legend>
+      <label><input type="radio" name="fScope" value="one"> 이 일정만</label>
+      <label><input type="radio" name="fScope" value="next"> 이 일정부터 이후 모두</label>
+      <label><input type="radio" name="fScope" value="all"> 전체 반복 일정</label>
+    </fieldset>
     <label class="row col">메모 <textarea id="fDesc" rows="2"></textarea></label>
     <div class="actions">
       <span class="order" id="orderWrap">순서 <button type="button" class="icon" id="fUp" aria-label="위로">▲</button><button type="button" class="icon" id="fDown" aria-label="아래로">▼</button></span>
@@ -129,8 +138,18 @@
   </form>
 </dialog>
 
+<dialog id="histDlg">
+  <h2>변경 기록 · 되돌리기</h2>
+  <p class="hint">이 브라우저에서 고치거나 지운 최근 30건입니다. 되돌리면 그 일정이 고치기 전 상태로 구글 캘린더에 복구됩니다.</p>
+  <ul id="histList" class="hist"></ul>
+  <h2 style="margin-top:20px">자동 백업</h2>
+  <p class="hint">하루에 한 번, 그날 처음 열었을 때의 전체 일정을 이 브라우저에 보관합니다(최근 7일). 내려받은 .ics 는 '불러오기'로 다시 넣을 수 있습니다.</p>
+  <ul id="bkList" class="hist"></ul>
+  <div class="actions"><span class="grow"></span><button type="button" class="pill" id="histClose">닫기</button></div>
+</dialog>
+
 <dialog id="askDlg"><p id="askMsg"></p><div class="actions wrap" id="askBtns"></div></dialog>
-<div id="toast" role="status"></div>
+<div id="toast" role="status"><span id="toastMsg"></span><button type="button" id="toastBtn" hidden>되돌리기</button></div>
 <div id="printRoot" aria-hidden="true"></div>
 
 <script src="https://accounts.google.com/gsi/client" async></script>

@@ -28,7 +28,11 @@
 
   // ---------- 작은 도구 ----------
   let toastT = 0;
-  function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
+  function toast(msg, onUndo) {
+    const t = $('toast'), b = $('toastBtn');
+    $('toastMsg').textContent = msg; b.hidden = !onUndo; b.onclick = onUndo ? () => { t.classList.remove('on'); onUndo(); } : null;
+    t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), onUndo ? 7000 : 3200);
+  }
   function note(msg, warn) { const n = $('note'); n.textContent = msg || ''; n.classList.toggle('warn', !!warn); }
   function setSync(state, text) { const s = $('sync'); s.className = 'sync ' + state; s.textContent = text || { ok: '구글 캘린더와 동기화됨', busy: '저장하는 중…', err: '동기화 실패' }[state] || ''; }
   function ask(msg, buttons) {
@@ -183,7 +187,7 @@
       if (e.status === 400 && (body.recurrence || []).some((l) => /^RDATE/.test(l))) it = await g('POST', evPath(calId), Object.assign({}, body, { recurrence: undefined }));
       else throw e;
     }
-    rawPut(calId, it); return it;
+    rawPut(calId, it); if (curHist) curHist.created.push([calId, it.id]); return it;
   }
   async function opPatch(calId, gid, body) { const it = await g('PATCH', evPath(calId, gid), body); rawPut(calId, it); return it; }
   async function opDelete(calId, gid) {
@@ -310,24 +314,105 @@
     G.changed = false;
   }
   // 사용자 동작 하나: 화면은 바로 바꾸고(mutate), 구글에는 차례대로 보낸다(run). 실패하면 구글 쪽 상태로 되돌린다.
-  function act(mutate, run, label) {
+  function act(mutate, run, label, hist) {
     if (mutate) { pend.add(mutate); try { mutate(); } catch (e) { console.warn(e); } renderAll(); }
-    busy++; setSync('busy', label);
+    busy++; setSync('busy', typeof label === 'string' ? label : undefined);
     queue = queue.then(async () => {
-      let failed = null;
+      let failed = null, hrec = null;
+      // 되돌리기용: 고치기 직전의 구글 원본(반복 일정이면 예외 날짜들까지)을 떠 둔다.
+      if (hist) { hrec = { t: Date.now(), label: hist.label, snaps: hist.targets.map((x) => snap(x[0], x[1])).filter(Boolean), created: [], inst: [] }; curHist = hrec; }
       try { await run(); } catch (e) { failed = e; console.error('[cal]', e); }
+      curHist = null;
       if (mutate) pend.delete(mutate);
       busy--;
       if (failed) {
         if (failed.auth) { showGate('구글 로그인이 만료되었습니다. 다시 연결해 주세요.'); return; }
         toast('구글 캘린더에 저장하지 못했습니다: ' + (failed.message || '알 수 없는 오류'));
         try { await syncAll(true); } catch (e) { /* 아래에서 다시 그림 */ }
+      } else if (hrec) {
+        HIST.unshift(hrec); HIST.length = Math.min(HIST.length, 30); saveHist();
+        toast(hrec.label, () => undo(hrec));
       }
       rebuild();
       if (inlineBusy || drag) renderPending = true; else renderAll();
       if (!busy) setSync(failed ? 'err' : 'ok');
     });
     return queue;
+  }
+
+  // ---------- 되돌리기 · 백업 ----------
+  let curHist = null;
+  const HIST = ls.get('bcal_history', []);
+  function saveHist() {
+    // 용량이 모자라면 오래된 기록부터 버린다.
+    for (;;) { try { localStorage.setItem('bcal_history', JSON.stringify(HIST)); return; } catch (e) { if (HIST.length <= 1) return; HIST.pop(); } }
+  }
+  function snap(cal, gid) {
+    const m = G.raw.get(cal), it = m && m.get(gid);
+    if (!it) return null;
+    return { cal, master: clone(it), excs: [...m.values()].filter((x) => x.recurringEventId === gid).map(clone) };
+  }
+  const tnorm = (t, patch) => (t && t.date ? Object.assign({ date: t.date }, patch ? { dateTime: null, timeZone: null } : {}) : Object.assign({ dateTime: t && t.dateTime, timeZone: (t && t.timeZone) || TZ }, patch ? { date: null } : {}));
+  const bodyOf = (it, patch) => ({ summary: it.summary || '', description: it.description || '', start: tnorm(it.start, patch), end: tnorm(it.end, patch) });
+  const recOf = (x) => { const o = x.originalStartTime || {}; return o.date || (o.dateTime ? localDate(new Date(o.dateTime)) : null); };
+  function undo(h) {
+    if (!h || h.undone) return;
+    if (!S.ready) { canEdit(); return; }
+    act(null, async () => {
+      for (const [c, id] of h.created) await opDelete(c, id);
+      for (const s of h.snaps) {
+        const gid = s.master.id, oldPv = (s.master.extendedProperties && s.master.extendedProperties.private) || {};
+        let curCal = null;
+        for (const [c, m] of G.raw) { const it = m.get(gid); if (it && it.status !== 'cancelled') { curCal = c; break; } }
+        if (curCal) {
+          if (curCal !== s.cal) await opMove(curCal, gid, s.cal);
+          const now = G.raw.get(s.cal) && G.raw.get(s.cal).get(gid), nowPv = (now && now.extendedProperties && now.extendedProperties.private) || {}, pv = Object.assign({}, oldPv);
+          for (const k in nowPv) if (!(k in oldPv)) pv[k] = '';
+          await opPatch(s.cal, gid, Object.assign(bodyOf(s.master, true), { recurrence: s.master.recurrence || [], extendedProperties: { private: pv } }));
+          const b = basics(s.master);
+          for (const [c, ig, rec] of h.inst) if (!s.excs.some((x) => x.id === ig) && b) await opPatch(c, ig, Object.assign({ summary: s.master.summary || '', description: s.master.description || '' }, timesBody(rec, b.time, b.days, b.dur, true)));
+          for (const x of s.excs) { if (x.status === 'cancelled') await opDelete(s.cal, x.id); else await opPatch(s.cal, x.id, Object.assign({ status: 'confirmed' }, bodyOf(x, true))); }
+        } else {
+          const body = bodyOf(s.master, false);
+          if (s.master.recurrence && s.master.recurrence.length) body.recurrence = s.master.recurrence;
+          body.extendedProperties = { private: oldPv };
+          const it = await opInsert(s.cal, body);
+          for (const x of s.excs) {
+            const rec = recOf(x), inst = rec && await findInstance(s.cal, it.id, rec);
+            if (!inst) continue;
+            if (x.status === 'cancelled') await opDelete(s.cal, inst.id); else await opPatch(s.cal, inst.id, bodyOf(x, true));
+          }
+        }
+      }
+      await syncAll(false);
+      h.undone = true; saveHist();
+      toast('되돌렸습니다: ' + h.label);
+      if ($('histDlg').open) drawHist();
+    }, '되돌리는 중…');
+  }
+  const fmtT = (t) => { const x = new Date(t); return `${x.getMonth() + 1}/${x.getDate()} ${hhmm(x)}`; };
+  function drawHist() {
+    $('histList').innerHTML = HIST.length ? HIST.map((x, i) => `<li class="${x.undone ? 'undone' : ''}"><time>${fmtT(x.t)}</time><span title="${h(x.label)}">${h(x.label)}</span>${x.undone ? '<em class="empty">되돌림</em>' : `<button type="button" class="pill" data-undo="${i}">되돌리기</button>`}</li>`).join('') : '<li class="empty">아직 기록이 없습니다.</li>';
+    const days = Object.keys(localStorage).filter((k) => /^bcal_bk_\d{4}-\d\d-\d\d$/.test(k)).sort().reverse();
+    $('bkList').innerHTML = days.length ? days.map((k) => `<li><time>${k.slice(8)}</time><span>그날 처음 열었을 때의 전체 일정</span><button type="button" class="pill" data-bk="${k}">.ics 받기</button></li>`).join('') : '<li class="empty">아직 백업이 없습니다.</li>';
+  }
+  function download(name, text) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/calendar' })); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  const allICS = () => { const evs = [...S.events.values()].filter((e) => !e.ro && !isTmp(e)); return evs.length ? C.toICS(evs, S.cats, [...S.done], TZ) : ''; };
+  function dailyBackup() {
+    const key = 'bcal_bk_' + C.today();
+    try {
+      if (localStorage.getItem(key)) return;
+      const ics = allICS();
+      if (!ics) return;
+      const old = Object.keys(localStorage).filter((k) => /^bcal_bk_/.test(k)).sort();
+      while (old.length >= 7) localStorage.removeItem(old.shift());
+      localStorage.setItem(key, ics);
+    } catch (e) { /* 용량이 모자라면 백업은 건너뛴다 */ }
   }
   async function poll() {
     if (!S.ready || busy || document.visibilityState !== 'visible') return;
@@ -409,7 +494,7 @@
   function createEvent(f, date, rule, wantDone) {
     const tmp = tempEvent(f, date, rule);
     act(() => { S.events.set(tmp.id, tmp); if (wantDone) S.done.add(doneKey(tmp.id, date)); },
-      async () => { const it = await opInsert(f.cat, fullBody(tmp, true)); if (wantDone) await doneOp(f.cat, it.id, date, true); });
+      async () => { const it = await opInsert(f.cat, fullBody(tmp, true)); if (wantDone) await doneOp(f.cat, it.id, date, true); }, null, { label: '추가: ' + f.title.split('\n')[0], targets: [] });
   }
   function quickAdd(cell) {
     if (!canEdit() || inlineBusy) return;
@@ -442,16 +527,20 @@
   function syncRepUI() {
     const f = $('fRep').value, date = $('fDate').value;
     $('intWrap').hidden = !f || f === 'L';
-    $('intLabel').textContent = UNIT[f] ? '간격(' + UNIT[f] + ')' : '간격';
+    $('intLabel').textContent = UNIT[f === 'ML' ? 'M' : f] ? '간격(' + UNIT[f === 'ML' ? 'M' : f] + ')' : '간격';
     const [y, m, d] = date ? C.ymd(date) : [0, 0, 0];
-    $('lastWrap').hidden = !((f === 'M' || f === 'Y') && date && d === C.dim(y, m));
+    $('lastWrap').hidden = !(f === 'Y' && date && d === C.dim(y, m));
     $('lunarWrap').hidden = f !== 'L';
     $('untilWrap').hidden = !f;
     $('timeWrap').hidden = $('fAllday').checked || f === 'L';
     let hint = '';
     if (f === 'L') hint = C.lunarOK ? '해마다 음력 그 날에 표시됩니다(종일 일정). 30일이 없는 달은 그믐날로 당겨집니다. 구글 캘린더에는 앞으로 40년 치 날짜로 들어갑니다.' : '이 브라우저는 음력 계산을 지원하지 않습니다.';
+    else if (f === 'ML') hint = '달마다 그 달의 마지막 날(28·29·30·31일)에 표시됩니다. 날짜는 그 달 말일로 맞춰집니다.';
     else if (ctx && ctx.keepRule && !ctx.rrDirty) hint = '원래 반복 규칙을 그대로 유지합니다. 반복 설정을 바꾸면 새 규칙으로 바뀝니다.';
     $('repHint').textContent = hint;
+    // 반복 일정의 적용 범위: 반복 규칙 자체를 바꾸면 '이 일정만'은 고를 수 없다.
+    const one = document.querySelector('input[name=fScope][value=one]');
+    if (ctx && !$('scopeWrap').hidden) { one.disabled = !!ctx.rrDirty; if (one.disabled && one.checked) document.querySelector('input[name=fScope][value=all]').checked = true; }
   }
   function openEditor(o, date) {
     if (!canEdit()) return;
@@ -470,7 +559,7 @@
     $('fAllday').checked = !(o && o.time);
     $('fTime').value = (o && o.time) || '09:00';
     $('fDone').checked = !!o && S.done.has(doneKey(ev.id, o.rec));
-    $('fRep').value = rr ? rr.f : '';
+    $('fRep').value = rr ? (rr.f === 'M' && rr.md && rr.md.length === 1 && rr.md[0] === -1 && !rr.bd ? 'ML' : rr.f) : '';
     $('fInt').value = rr ? rr.i || 1 : 1;
     $('fLast').checked = !!(rr && rr.md && rr.md.includes(-1));
     const l = C.lunarOK ? C.lunar(ctx.date) : null;
@@ -478,15 +567,23 @@
     $('fLd').value = rr && rr.f === 'L' ? rr.ld : l ? l.d : 1;
     $('fUntil').value = (rr && rr.until) || '';
     $('fDel').hidden = isNew; $('orderWrap').hidden = isNew;
+    $('scopeWrap').hidden = !rr;
+    if (rr) {
+      ctx.first = C.ruleDates(ev, ev.start, o.rec)[0] === o.rec || o.rec <= ev.start;
+      const nx = document.querySelector('input[name=fScope][value=next]');
+      nx.disabled = ctx.first; nx.parentNode.title = ctx.first ? '첫 번째 일정이라 전체 일정과 같습니다' : '';
+      document.querySelector('input[name=fScope][value=one]').checked = true;
+    }
     syncRepUI();
     $('ed').showModal(); $('fTitle').focus();
   }
   function formRule(date) {
     const f = $('fRep').value;
     if (!f) return null;
+    if (f === 'ML') { const r = { f: 'M', i: Math.max(1, parseInt($('fInt').value, 10) || 1), md: [-1] }; if ($('fUntil').value) r.until = $('fUntil').value; return r; }
     const rr = { f, i: Math.max(1, parseInt($('fInt').value, 10) || 1) }, [, m] = C.ymd(date);
     if (f === 'L') { rr.i = 1; rr.lm = Math.min(12, Math.max(1, parseInt($('fLm').value, 10) || 1)); rr.ld = Math.min(30, Math.max(1, parseInt($('fLd').value, 10) || 1)); }
-    else if (!$('lastWrap').hidden && $('fLast').checked) { rr.md = [-1]; if (f === 'Y') rr.mo = [m]; }
+    else if (!$('lastWrap').hidden && $('fLast').checked) { rr.md = [-1]; rr.mo = [m]; }
     else if (f === 'M') rr.md = [+date.slice(8)];
     if ($('fUntil').value) rr.until = $('fUntil').value;
     return rr;
@@ -504,6 +601,7 @@
     if ($('fRep').value === 'L' && !C.lunarOK) { toast('이 브라우저에서는 음력 반복을 쓸 수 없습니다.'); return; }
     const rule = formRule(date);
     if (rule && rule.f === 'L') date = nextLunar(date, rule.lm, rule.ld);
+    if ($('fRep').value === 'ML') { const [y, m] = C.ymd(date); date = C.mk(y, m, C.dim(y, m)); }
     if (rule && rule.until && rule.until < date) { toast('종료일이 시작 날짜보다 빠릅니다.'); return; }
     const f = { title, desc: $('fDesc').value, cat: $('fCat').value, days: Math.max(1, parseInt($('fDays').value, 10) || 1), time: $('fAllday').checked || (rule && rule.f === 'L') ? null : $('fTime').value || '09:00' };
     const want = $('fDone').checked;
@@ -512,6 +610,7 @@
     const ev0 = S.events.get(ctx.id);
     if (!ev0) { $('ed').close(); return; }
     const rec = ctx.rec, moved = date !== ctx.date, cal0 = ev0.cal, gid = ev0.gid, was = S.done.has(doneKey(ev0.id, rec)), newId = f.cat + '|' + gid;
+    const hs = { label: '수정: ' + ev0.title.split('\n')[0], targets: [[cal0, gid]] };
     const swap = (nv, wantRec) => () => {
       if (!S.events.has(ev0.id) && !S.events.has(newId)) return;
       S.events.delete(ev0.id); nv.id = newId; nv.cal = nv.cat = f.cat; S.events.set(newId, nv);
@@ -524,15 +623,11 @@
         if (f.cat !== cal0) await opMove(cal0, gid, f.cat);
         await opPatch(f.cat, gid, fullBody(nv, false));
         await fixDone(f.cat, gid, was, rec, want, date);
-      });
+      }, null, hs);
     } else {
-      const first = C.ruleDates(ev0, ev0.start, rec)[0] === rec || rec <= ev0.start;
-      const opts = [];
-      if (!ctx.rrDirty) opts.push({ label: '이 일정만', value: 'one' });
-      if (!first) opts.push({ label: '이후 일정 모두', value: 'next' });
-      opts.push({ label: '전체 일정', value: 'all', solid: true });
-      const scope = opts.length === 1 ? 'all' : await ask('반복 일정입니다. 어디까지 바꿀까요?', opts);
-      if (!scope) return;
+      let scope = (document.querySelector('input[name=fScope]:checked') || {}).value || 'all';
+      if (scope === 'one' && ctx.rrDirty) scope = 'all';
+      if (scope === 'next' && ctx.first) scope = 'all';
       const rrDirty = ctx.rrDirty;
       if (scope === 'one') {
         const old = ev0.ov[rec] || {}, v = { gid: old.gid };
@@ -543,10 +638,10 @@
         act(() => { const e = S.events.get(ev0.id); if (!e) return; e.ov[rec] = v; e.ex = e.ex.filter((d) => d !== rec); if (want) S.done.add(doneKey(e.id, rec)); else S.done.delete(doneKey(e.id, rec)); },
           async () => {
             let ig = old.gid;
-            if (!ig) { const inst = await findInstance(cal0, gid, rec); if (!inst) throw new Error('그 날짜의 반복 일정을 구글 캘린더에서 찾지 못했습니다'); ig = inst.id; }
+            if (!ig) { const inst = await findInstance(cal0, gid, rec); if (!inst) throw new Error('그 날짜의 반복 일정을 구글 캘린더에서 찾지 못했습니다'); ig = inst.id; if (curHist) curHist.inst.push([cal0, ig, rec]); }
             await opPatch(cal0, ig, Object.assign({ summary: f.title, description: f.desc }, timesBody(date, f.time, ev0.days, ev0.dur, true)));
             if (was !== want) await doneOp(cal0, gid, rec, want);
-          });
+          }, null, hs);
       } else if (scope === 'next') {
         const old = clone(ev0), gone = [];
         old.rr.until = C.addDays(rec, -1); old.ex = old.ex.filter((d) => d < rec);
@@ -562,7 +657,7 @@
             const it = await opInsert(f.cat, fullBody(nv, true));
             if (was) await doneOp(cal0, gid, rec, false);
             if (want) await doneOp(f.cat, it.id, date, true);
-          });
+          }, null, hs);
       } else {
         const nv = clone(ev0), gone = [];
         Object.assign(nv, f);
@@ -581,7 +676,7 @@
           await opPatch(f.cat, gid, fullBody(nv, false));
           for (const x of gone) await opDelete(f.cat, x);
           await fixDone(f.cat, gid, was, rec, want, wantRec);
-        });
+        }, null, hs);
       }
     }
     $('ed').close();
@@ -589,29 +684,27 @@
   async function deleteFromEditor() {
     const ev0 = S.events.get(ctx.id);
     if (!ev0) { $('ed').close(); return; }
-    const rec = ctx.rec, cal0 = ev0.cal, gid = ev0.gid;
+    const rec = ctx.rec, cal0 = ev0.cal, gid = ev0.gid, hs = { label: '삭제: ' + ev0.title.split('\n')[0], targets: [[cal0, gid]] };
     if (!ev0.rr) {
-      if (!(await ask('이 일정을 삭제할까요? 구글 캘린더에서도 삭제됩니다.', [{ label: '취소', value: null }, { label: '삭제', value: 1, danger: true }]))) return;
-      act(() => { S.events.delete(ev0.id); }, () => opDelete(cal0, gid));
+      if (!(await ask('이 일정을 삭제할까요?\n구글 캘린더에서도 삭제됩니다. 삭제한 뒤에도 \'되돌리기\'로 복구할 수 있습니다.', [{ label: '취소', value: null }, { label: '삭제', value: 1, danger: true }]))) return;
+      act(() => { S.events.delete(ev0.id); }, () => opDelete(cal0, gid), null, hs);
     } else {
-      const first = C.ruleDates(ev0, ev0.start, rec)[0] === rec || rec <= ev0.start;
-      const opts = [{ label: '이 일정만', value: 'one' }];
-      if (!first) opts.push({ label: '이후 일정 모두', value: 'next' });
-      opts.push({ label: '전체 일정', value: 'all', danger: true });
-      const scope = await ask('반복 일정입니다. 어디까지 삭제할까요? 구글 캘린더에서도 삭제됩니다.', opts);
-      if (!scope) return;
+      let scope = (document.querySelector('input[name=fScope]:checked') || {}).value || 'one';
+      if (scope === 'next' && ctx.first) scope = 'all';
+      const what = { one: `${rec} 하루의 이 일정만`, next: `${rec} 부터 이후의 일정 모두`, all: '이 반복 일정 전체' }[scope];
+      if (!(await ask(`${what} 삭제할까요?\n구글 캘린더에서도 삭제됩니다. 삭제한 뒤에도 '되돌리기'로 복구할 수 있습니다.`, [{ label: '취소', value: null }, { label: '삭제', value: 1, danger: true }]))) return;
       if (scope === 'one') {
         const ig = ev0.ov[rec] && ev0.ov[rec].gid, nv = clone(ev0);
         delete nv.ov[rec]; nv.ex = [...new Set([...nv.ex, rec])];
         act(() => { if (S.events.has(ev0.id)) S.events.set(ev0.id, nv); },
-          async () => { if (ig) await opDelete(cal0, ig); else await opPatch(cal0, gid, { recurrence: recLines(nv) }); });
+          async () => { if (ig) await opDelete(cal0, ig); else await opPatch(cal0, gid, { recurrence: recLines(nv) }); }, null, hs);
       } else if (scope === 'next') {
         const nv = clone(ev0), gone = [];
         nv.rr.until = C.addDays(rec, -1); nv.ex = nv.ex.filter((d) => d < rec);
         for (const k in nv.ov) if (k >= rec) { if (nv.ov[k].gid) gone.push(nv.ov[k].gid); delete nv.ov[k]; }
         act(() => { if (S.events.has(ev0.id)) S.events.set(ev0.id, nv); },
-          async () => { await opPatch(cal0, gid, { recurrence: recLines(nv) }); for (const x of gone) await opDelete(cal0, x); });
-      } else act(() => { S.events.delete(ev0.id); }, () => opDelete(cal0, gid));
+          async () => { await opPatch(cal0, gid, { recurrence: recLines(nv) }); for (const x of gone) await opDelete(cal0, x); }, null, hs);
+      } else act(() => { S.events.delete(ev0.id); }, () => opDelete(cal0, gid), null, hs);
     }
     $('ed').close();
   }
@@ -745,6 +838,7 @@
       const failed = await syncAll(true);
       S.ready = true; rebuild(); renderAll();
       setSync(failed ? 'err' : 'ok');
+      dailyBackup();
       note(writable().length ? '여기서 고친 내용은 구글 캘린더에 바로 저장되고, 구글에서 고친 내용은 1분 안에 여기에 나타납니다.' : '쓸 수 있는 구글 캘린더가 없습니다.', !writable().length);
     } catch (e) {
       console.error('[cal]', e);
@@ -815,7 +909,7 @@
         else {
           const was = S.done.has(doneKey(ev.id, d.rec)), cal = ev.cal, gid = ev.gid, days = ev.days, time = ev.time, dur = ev.dur;
           act(() => { const x = S.events.get(d.id); if (!x) return; x.start = to; if (was) { S.done.delete(doneKey(x.id, d.rec)); S.done.add(doneKey(x.id, to)); } },
-            async () => { await opPatch(cal, gid, timesBody(to, time, days, dur, true)); await fixDone(cal, gid, was, d.rec, was, to); });
+            async () => { await opPatch(cal, gid, timesBody(to, time, days, dur, true)); await fixDone(cal, gid, was, d.rec, was, to); }, null, { label: '날짜 이동: ' + ev.title.split('\n')[0], targets: [[cal, gid]] });
         }
       }
     });
@@ -869,6 +963,19 @@
     $('impForm').onsubmit = (e) => { e.preventDefault(); runImport(); };
     $('impCancel').onclick = () => $('impDlg').close();
     $('btnExport').onclick = exportICS;
+    $('btnHist').onclick = () => { drawHist(); $('histDlg').showModal(); };
+    $('histClose').onclick = () => $('histDlg').close();
+    $('histDlg').addEventListener('click', (e) => {
+      const u = e.target.dataset.undo, b = e.target.dataset.bk;
+      if (u != null) undo(HIST[+u]);
+      else if (b) { const t = localStorage.getItem(b); if (t) download(`bashy-calendar-backup-${b.slice(8)}.ics`, t); }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return;
+      if (e.target.closest('input,textarea,select') || document.querySelector('dialog[open]')) return;
+      const last = HIST.find((x) => !x.undone);
+      if (last) { e.preventDefault(); undo(last); } else toast('되돌릴 변경이 없습니다.');
+    });
     $('btnPrint').onclick = doPrint;
     $('gateBtn').onclick = async () => {
       $('gateBtn').disabled = true;
