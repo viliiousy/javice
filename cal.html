@@ -72,42 +72,68 @@
 
 <dialog id="ed">
   <form id="edForm" autocomplete="off">
-    <h2 id="edH">일정</h2>
-    <label class="row col">제목 <small>Enter 저장 · Shift+Enter 줄바꿈</small>
-      <textarea id="fTitle" rows="2"></textarea></label>
-    <div class="row">
-      <label>캘린더 <select id="fCat"></select></label>
-      <label>날짜 <input type="date" id="fDate"></label>
-      <label>기간(일) <input type="number" id="fDays" min="1" max="60" value="1"></label>
+    <div class="ed-top">
+      <span class="ed-kind" id="edH">새 일정</span>
+      <span class="ed-rep" id="edRep" hidden>↻ 반복 일정</span>
+      <button type="button" class="ed-x" id="fCancel" aria-label="닫기">✕</button>
     </div>
-    <div class="row">
-      <label class="chk"><input type="checkbox" id="fAllday" checked> 종일</label>
-      <label id="timeWrap">시간 <input type="time" id="fTime" value="09:00"></label>
-      <label class="chk"><input type="checkbox" id="fDone"> 완료(취소선)</label>
+    <textarea id="fTitle" rows="1" placeholder="제목" aria-label="제목"></textarea>
+    <p class="ed-tip">Enter 저장 · Shift+Enter 줄바꿈</p>
+
+    <div class="ed-grid">
+      <span class="ed-l">캘린더</span>
+      <div class="ed-c"><span class="cat-dot" id="fCatDot"></span><select id="fCat" aria-label="캘린더"></select></div>
+
+      <span class="ed-l">날짜</span>
+      <div class="ed-c">
+        <input type="date" id="fDate" aria-label="시작일"><input type="time" id="fTime" value="09:00" aria-label="시작 시간">
+        <span class="tilde">~</span>
+        <input type="date" id="fEnd" aria-label="종료일"><input type="time" id="fTime2" value="10:00" aria-label="종료 시간">
+        <label class="sw"><input type="checkbox" id="fAllday" checked><span>종일</span></label>
+        <input type="hidden" id="fDays" value="1">
+      </div>
+
+      <span class="ed-l">반복</span>
+      <div class="ed-c col">
+        <div class="chips" id="repChips">
+          <button type="button" data-v="">안 함</button><button type="button" data-v="D">매일</button><button type="button" data-v="W">매주</button>
+          <button type="button" data-v="M">매월</button><button type="button" data-v="ML">매월 말일</button><button type="button" data-v="Y">매년</button>
+          <button type="button" data-v="L">음력 매년</button>
+        </div>
+        <select id="fRep" hidden>
+          <option value="">안 함</option><option value="D">매일</option><option value="W">매주</option><option value="M">매월</option>
+          <option value="ML">매월 말일</option><option value="Y">매년</option><option value="L">음력 매년</option>
+        </select>
+        <div class="rep-more" id="repMore">
+          <label id="intWrap"><input type="number" id="fInt" min="1" max="99" value="1"><span id="intLabel">마다</span></label>
+          <label class="sw" id="lastWrap"><input type="checkbox" id="fLast"><span>말일 기준</span></label>
+          <label id="lunarWrap">음력 <input type="number" id="fLm" min="1" max="12">월 <input type="number" id="fLd" min="1" max="30">일</label>
+          <label id="untilWrap">종료일 <input type="date" id="fUntil"></label>
+        </div>
+        <p class="hint" id="repHint"></p>
+      </div>
+
+      <span class="ed-l">메모</span>
+      <div class="ed-c"><textarea id="fDesc" rows="2" placeholder="메모" aria-label="메모"></textarea></div>
+
+      <span class="ed-l">상태</span>
+      <div class="ed-c">
+        <label class="sw"><input type="checkbox" id="fDone"><span>완료 (취소선)</span></label>
+        <span class="order" id="orderWrap">하루 안 순서 <button type="button" class="icon" id="fUp" aria-label="위로">▲</button><button type="button" class="icon" id="fDown" aria-label="아래로">▼</button></span>
+      </div>
     </div>
-    <div class="row">
-      <label>반복 <select id="fRep">
-        <option value="">안 함</option><option value="D">매일</option><option value="W">매주</option>
-        <option value="M">매월 (같은 날짜)</option><option value="ML">매월 말일</option><option value="Y">매년</option><option value="L">음력 매년 (생일·제사)</option>
-      </select></label>
-      <label id="intWrap"><span id="intLabel">간격</span> <input type="number" id="fInt" min="1" max="99" value="1"></label>
-      <label class="chk" id="lastWrap"><input type="checkbox" id="fLast"> 말일 기준</label>
-      <label id="lunarWrap">음력 <span class="inl"><input type="number" id="fLm" min="1" max="12">월 <input type="number" id="fLd" min="1" max="30">일</span></label>
-      <label id="untilWrap">종료일 <input type="date" id="fUntil"></label>
-    </div>
-    <p class="hint" id="repHint"></p>
+
     <fieldset class="scope" id="scopeWrap">
       <legend>반복 일정 — 어디까지 적용할까요?</legend>
       <label><input type="radio" name="fScope" value="one"> 이 일정만</label>
       <label><input type="radio" name="fScope" value="next"> 이 일정부터 이후 모두</label>
       <label><input type="radio" name="fScope" value="all"> 전체 반복 일정</label>
     </fieldset>
-    <label class="row col">메모 <textarea id="fDesc" rows="2"></textarea></label>
+
     <div class="actions">
-      <span class="order" id="orderWrap">순서 <button type="button" class="icon" id="fUp" aria-label="위로">▲</button><button type="button" class="icon" id="fDown" aria-label="아래로">▼</button></span>
       <button type="button" class="pill danger" id="fDel">삭제</button>
       <span class="grow"></span>
-      <button type="button" class="pill" id="fCancel">취소</button>
+      <button type="button" class="pill" id="fCancel2">취소</button>
       <button type="submit" class="pill solid">저장</button>
     </div>
   </form>

@@ -427,24 +427,52 @@
   // ---------- 그리기 ----------
   function cellsHTML(y, m, forPrint) {
     const gr = C.gridRange(y, m), map = C.monthMap(S.events.values(), gr.from, gr.to, new Set(S.cats.filter((c) => !c.on).map((c) => c.id)));
-    const td = C.today(), mm = p2(m);
+    const td = C.today(), mm = p2(m), weeks = gr.weeks;
+    const rowHTML = (o, cls, style, attrs) => {
+      const done = S.done.has(doneKey(o.ev.id, o.rec)), c = catOf(o.ev.cat), text = (o.time ? o.time + ' ' : '') + o.title, tmp = isTmp(o.ev);
+      return `<div class="ev${cls}${done ? ' done' : ''}${o.ev.ro ? ' ro' : ''}${tmp ? ' pend' : ''}" style="--c:${h(c.color)};${style}"` +
+        (forPrint ? `><i class="pk${done ? ' on' : ''}"></i>` : `${attrs && !tmp ? ' draggable="true"' : ''} data-id="${h(o.ev.id)}" data-rec="${o.rec}" title="${h(text + (o.desc ? '\n' + o.desc : '') + (o.ev.rr ? '\n↻ 반복 일정' : '') + '\n· ' + c.name)}"><input type="checkbox" class="ck"${done ? ' checked' : ''} aria-label="완료">`) +
+        `<span class="et">${h(text)}</span>${o.ev.rr ? '<span class="rp" aria-label="반복">↻</span>' : ''}</div>`;
+    };
+    // 여러 날 일정은 주마다 한 줄(막대)로 이어 그린다: 주별로 구간을 모으고 겹치지 않게 줄(lane)을 배정
+    const days = [], segs = [];
+    for (let d = gr.from, i = 0; d <= gr.to; d = C.addDays(d, 1), i++) {
+      days.push(d);
+      const row = Math.floor(i / 7), col = i % 7;
+      for (const o of map.get(d) || []) {
+        if (o.span < 2) continue;
+        const key = row + '|' + o.ev.id + '|' + o.rec;
+        let sg = segs.find((x) => x.key === key);
+        if (!sg) segs.push((sg = { key, o, row, c0: col, c1: col, cl: o.first < d }));
+        sg.c1 = col;
+      }
+    }
+    const pad = new Array(days.length).fill(0);
+    let bars = '';
+    for (let row = 0; row < weeks; row++) {
+      const lanes = [];
+      for (const sg of segs.filter((x) => x.row === row).sort((a, b) => a.c0 - b.c0 || (b.c1 - b.c0) - (a.c1 - a.c0) || C.byRank(a.o, b.o))) {
+        let ln = 0;
+        while (lanes[ln] != null && lanes[ln] >= sg.c0) ln++;
+        lanes[ln] = sg.c1;
+        for (let c = sg.c0; c <= sg.c1; c++) pad[row * 7 + c] = Math.max(pad[row * 7 + c], ln + 1);
+        const cr = C.addDays(sg.o.first, sg.o.span - 1) > days[row * 7 + sg.c1];
+        bars += rowHTML(sg.o, ' bar' + (sg.cl ? ' cl' : '') + (cr ? ' cr' : ''),
+          `left:calc(${sg.c0} / 7 * 100% + 4px);width:calc(${sg.c1 - sg.c0 + 1} / 7 * 100% - 8px);top:calc(${row} / ${weeks} * 100% + var(--hd) + ${ln} * var(--bh))`, false);
+      }
+    }
     let out = '';
-    for (let d = gr.from; d <= gr.to; d = C.addDays(d, 1)) {
+    days.forEach((d, i) => {
       const w = C.dow(d), hol = S.set.hol ? C.holiday(d) : '', l = S.set.lunar && C.lunarOK ? C.lunar(d) : null;
       const cls = ['cell', d.slice(5, 7) !== mm ? 'out' : '', w === 0 ? 'sun' : w === 6 ? 'sat' : '', hol ? 'hol' : '', d === td && !forPrint ? 'today' : ''].filter(Boolean).join(' ');
       out += `<div class="${cls}" data-d="${d}"><div class="ch"><b class="dn">${+d.slice(8)}</b>` +
         (hol ? `<span class="hn">${h(hol)}</span>` : '') +
         (l && (l.d === 1 || l.d === 15) ? `<span class="ln">음 ${l.leap ? '윤' : ''}${l.m}.${l.d}</span>` : '') +
-        (forPrint ? '' : '<button type="button" class="add" aria-label="자세히 추가" title="반복·음력 등 자세히 추가">+</button>') + '</div><div class="evs">';
-      for (const o of map.get(d) || []) {
-        const done = S.done.has(doneKey(o.ev.id, o.rec)), c = catOf(o.ev.cat), text = (o.time ? o.time + ' ' : '') + o.title, tmp = isTmp(o.ev);
-        out += `<div class="ev${done ? ' done' : ''}${o.ev.ro ? ' ro' : ''}${tmp ? ' pend' : ''}" style="--c:${h(c.color)}"` +
-          (forPrint ? '>' : `${tmp ? '' : ' draggable="true"'} data-id="${h(o.ev.id)}" data-rec="${o.rec}" title="${h(text + (o.desc ? '\n' + o.desc : '') + '\n· ' + c.name)}"><input type="checkbox" class="ck"${done ? ' checked' : ''} aria-label="완료">`) +
-          `<span class="et">${h(text)}</span></div>`;
-      }
+        '</div><div class="evs">' + (pad[i] ? `<div class="sp" style="--n:${pad[i]}"></div>` : '');
+      for (const o of map.get(d) || []) if (o.span < 2) out += rowHTML(o, '', '', true);
       out += '</div></div>';
-    }
-    return { html: out, map };
+    });
+    return { html: out + bars, map };
   }
   function renderGrid() {
     const r = cellsHTML(S.y, S.m, false);
@@ -527,12 +555,15 @@
   function syncRepUI() {
     const f = $('fRep').value, date = $('fDate').value;
     $('intWrap').hidden = !f || f === 'L';
-    $('intLabel').textContent = UNIT[f === 'ML' ? 'M' : f] ? '간격(' + UNIT[f === 'ML' ? 'M' : f] + ')' : '간격';
+    $('intLabel').textContent = UNIT[f === 'ML' ? 'M' : f] || '마다';
     const [y, m, d] = date ? C.ymd(date) : [0, 0, 0];
     $('lastWrap').hidden = !(f === 'Y' && date && d === C.dim(y, m));
     $('lunarWrap').hidden = f !== 'L';
     $('untilWrap').hidden = !f;
-    $('timeWrap').hidden = $('fAllday').checked || f === 'L';
+    const timed = !($('fAllday').checked || f === 'L');
+    $('fTime').hidden = !timed; $('fTime2').hidden = !timed;
+    for (const b of $('repChips').children) b.classList.toggle('on', b.dataset.v === f);
+    $('fCatDot').style.setProperty('--c', catOf($('fCat').value).color);
     let hint = '';
     if (f === 'L') hint = C.lunarOK ? '해마다 음력 그 날에 표시됩니다(종일 일정). 30일이 없는 달은 그믐날로 당겨집니다. 구글 캘린더에는 앞으로 40년 치 날짜로 들어갑니다.' : '이 브라우저는 음력 계산을 지원하지 않습니다.';
     else if (f === 'ML') hint = '달마다 그 달의 마지막 날(28·29·30·31일)에 표시됩니다. 날짜는 그 달 말일로 맞춰집니다.';
@@ -548,14 +579,17 @@
     if (o && o.ev.ro) { toast(`'${catOf(o.ev.cat).name}'은(는) 읽기 전용 캘린더라 고칠 수 없습니다.`); return; }
     if (!writable().length) { toast('일정을 넣을 수 있는 구글 캘린더가 없습니다.'); return; }
     const isNew = !o, ev = o ? o.ev : null, rr = ev && ev.rr;
-    ctx = { isNew, id: ev ? ev.id : null, rec: o ? o.rec : null, date: o ? o.date : date, rrDirty: false, keepRule: !!(rr && (rr.bd || rr.count || (rr.md && rr.md.length > 1) || (rr.mo && rr.mo.length > 1) || (rr.wd && rr.wd.length > 1))) };
-    $('edH').textContent = isNew ? '새 일정' : '일정 고치기';
+    ctx = { isNew, id: ev ? ev.id : null, rec: o ? o.rec : null, date: o ? o.first || o.date : date, rrDirty: false, keepRule: !!(rr && (rr.bd || rr.count || (rr.md && rr.md.length > 1) || (rr.mo && rr.mo.length > 1) || (rr.wd && rr.wd.length > 1))) };
+    $('edH').textContent = isNew ? 'NEW · 새 일정' : 'EDIT · 일정 고치기';
     $('fCat').innerHTML = writable().map((c) => `<option value="${h(c.id)}">${h(c.name)}</option>`).join('');
     $('fCat').value = ev ? ev.cat : defaultCat().id;
     $('fTitle').value = o ? o.title : '';
     $('fDesc').value = o ? o.desc : '';
     $('fDate').value = ctx.date;
     $('fDays').value = ev ? ev.days || 1 : 1;
+    $('fEnd').value = C.addDays(ctx.date, (ev ? ev.days || 1 : 1) - 1);
+    { const t = (o && o.time) || '09:00', e = new Date(new Date(`${ctx.date}T${t}:00`).getTime() + ((ev && ev.dur) || 60) * 6e4); $('fTime2').value = hhmm(e); if (o && o.time) $('fEnd').value = localDate(e); }
+    $('edRep').hidden = !rr;
     $('fAllday').checked = !(o && o.time);
     $('fTime').value = (o && o.time) || '09:00';
     $('fDone').checked = !!o && S.done.has(doneKey(ev.id, o.rec));
@@ -575,8 +609,9 @@
       document.querySelector('input[name=fScope][value=one]').checked = true;
     }
     syncRepUI();
-    $('ed').showModal(); $('fTitle').focus();
+    $('ed').showModal(); $('fTitle').focus(); growTitle();
   }
+  function growTitle() { const t = $('fTitle'); t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; }
   function formRule(date) {
     const f = $('fRep').value;
     if (!f) return null;
@@ -603,7 +638,9 @@
     if (rule && rule.f === 'L') date = nextLunar(date, rule.lm, rule.ld);
     if ($('fRep').value === 'ML') { const [y, m] = C.ymd(date); date = C.mk(y, m, C.dim(y, m)); }
     if (rule && rule.until && rule.until < date) { toast('종료일이 시작 날짜보다 빠릅니다.'); return; }
-    const f = { title, desc: $('fDesc').value, cat: $('fCat').value, days: Math.max(1, parseInt($('fDays').value, 10) || 1), time: $('fAllday').checked || (rule && rule.f === 'L') ? null : $('fTime').value || '09:00' };
+    const allDay = $('fAllday').checked || !!(rule && rule.f === 'L'), end = $('fEnd').value && $('fEnd').value >= $('fDate').value ? $('fEnd').value : $('fDate').value;
+    const f = { title, desc: $('fDesc').value, cat: $('fCat').value, days: C.diffDays($('fDate').value, end) + 1, time: allDay ? null : $('fTime').value || '09:00', dur: 60 };
+    if (!allDay) { const mins = Math.round((new Date(`${end}T${$('fTime2').value || f.time}:00`) - new Date(`${$('fDate').value}T${f.time}:00`)) / 6e4); f.dur = mins > 0 ? mins : 60; }
     const want = $('fDone').checked;
     S.lastCat = f.cat; ls.set('bcal_lastcat', f.cat);
     if (ctx.isNew) { createEvent(f, date, rule, want); $('ed').close(); return; }
@@ -639,7 +676,7 @@
           async () => {
             let ig = old.gid;
             if (!ig) { const inst = await findInstance(cal0, gid, rec); if (!inst) throw new Error('그 날짜의 반복 일정을 구글 캘린더에서 찾지 못했습니다'); ig = inst.id; if (curHist) curHist.inst.push([cal0, ig, rec]); }
-            await opPatch(cal0, ig, Object.assign({ summary: f.title, description: f.desc }, timesBody(date, f.time, ev0.days, ev0.dur, true)));
+            await opPatch(cal0, ig, Object.assign({ summary: f.title, description: f.desc }, timesBody(date, f.time, f.days, f.dur, true)));
             if (was !== want) await doneOp(cal0, gid, rec, want);
           }, null, hs);
       } else if (scope === 'next') {
@@ -648,7 +685,7 @@
         for (const k in old.ov) if (k >= rec) { if (old.ov[k].gid) gone.push(old.ov[k].gid); delete old.ov[k]; }
         const nv = tempEvent(f, date, rrDirty ? rule : clone(ev0.rr));
         if (nv.rr) delete nv.rr.count;
-        nv.rank = ev0.rank; nv.dur = ev0.dur;
+        nv.rank = ev0.rank;
         if (!moved && !rrDirty) nv.ex = ev0.ex.filter((d) => d > rec);
         act(() => { if (S.events.has(ev0.id)) S.events.set(ev0.id, old); S.events.set(nv.id, nv); S.done.delete(doneKey(ev0.id, rec)); if (want) S.done.add(doneKey(nv.id, date)); },
           async () => {
@@ -818,7 +855,7 @@
   // ---------- 인쇄 ----------
   function doPrint() {
     const r = cellsHTML(S.y, S.m, true), root = $('printRoot');
-    root.innerHTML = `<div class="paper"><div class="ph"><span class="big">${S.m}</span><span class="sub">${S.y}<i>${MONTHS[S.m - 1]}</i></span></div>` +
+    root.innerHTML = `<div class="paper"><div class="ph"><span class="big">${S.y}. ${S.m}</span><span class="sub">${MONTHS[S.m - 1]}</span></div>` +
       '<div class="pw"><span class="sun">일<i>SUN</i></span><span>월<i>MON</i></span><span>화<i>TUE</i></span><span>수<i>WED</i></span><span>목<i>THU</i></span><span>금<i>FRI</i></span><span class="sat">토<i>SAT</i></span></div>' +
       `<div class="pg">${r.html}</div></div>`;
     C.fitGrid(root, 5.5, true);
@@ -865,9 +902,8 @@
       let cell = e.target.closest('.cell');
       if (cell && !cell.isConnected) cell = grid.querySelector(`.cell[data-d="${cell.dataset.d}"]`);
       if (row && !row.isConnected) return;
-      if (e.target.classList.contains('add')) { if (cell) openEditor(null, cell.dataset.d); }
-      else if (row) { const o = occIndex.get(doneKey(row.dataset.id, row.dataset.rec)); if (o) openEditor(o); }
-      else if (cell) quickAdd(cell);
+      if (row) { const o = occIndex.get(doneKey(row.dataset.id, row.dataset.rec)); if (o) openEditor(o); }
+      else if (cell) openEditor(null, cell.dataset.d);
     });
     // 끌어서 순서 바꾸기 / 날짜 옮기기
     const clearMarks = () => grid.querySelectorAll('.before,.after,.dropto').forEach((x) => x.classList.remove('before', 'after', 'dropto'));
@@ -945,7 +981,24 @@
 
     $('edForm').onsubmit = (e) => { e.preventDefault(); saveEditor(); };
     $('fTitle').addEventListener('keydown', (e) => { if (e.isComposing || e.keyCode === 229) return; if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); saveEditor(); } });
-    $('fCancel').onclick = () => $('ed').close();
+    $('fCancel').onclick = $('fCancel2').onclick = () => $('ed').close();
+    $('repChips').addEventListener('click', (e) => { const v = e.target.dataset.v; if (v == null) return; $('fRep').value = v; ctx.rrDirty = true; syncRepUI(); });
+    $('fCat').addEventListener('change', syncRepUI);
+    $('fTitle').addEventListener('input', growTitle);
+    $('fEnd').addEventListener('input', () => { if ($('fEnd').value < $('fDate').value) $('fEnd').value = $('fDate').value; $('fDays').value = C.diffDays($('fDate').value, $('fEnd').value) + 1; });
+    // 마우스 휠로 달 넘기기 (일정이 많아 스크롤되는 칸 안에서는 그 칸을 먼저 스크롤)
+    let wheelAt = 0, wheelSum = 0;
+    document.querySelector('main').addEventListener('wheel', (e) => {
+      if (e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return;
+      const list = e.target.closest && e.target.closest('.evs');
+      if (list && list.scrollHeight > list.clientHeight + 1 && (e.deltaY < 0 ? list.scrollTop > 0 : list.scrollTop + list.clientHeight < list.scrollHeight - 1)) return;
+      e.preventDefault();
+      const now = Date.now();
+      if (now - wheelAt < 380) return;
+      wheelSum += e.deltaY;
+      if (Math.abs(wheelSum) < 30) return;
+      go(S.y, S.m + (wheelSum > 0 ? 1 : -1)); wheelSum = 0; wheelAt = now;
+    }, { passive: false });
     $('fDel').onclick = deleteFromEditor;
     $('fUp').onclick = () => moveInDay(ctx.date, ctx.id, -1);
     $('fDown').onclick = () => moveInDay(ctx.date, ctx.id, 1);
@@ -954,6 +1007,7 @@
     $('fDate').addEventListener('input', () => {
       const d = $('fDate').value;
       if (d && C.lunarOK && $('fRep').value !== 'L') { const l = C.lunar(d); $('fLm').value = l.m; $('fLd').value = l.d; }
+      if (d) { $('fEnd').value = C.addDays(d, Math.max(0, (+$('fDays').value || 1) - 1)); }
       syncRepUI();
     });
 

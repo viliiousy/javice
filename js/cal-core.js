@@ -158,7 +158,7 @@
         const date = j ? addDays(s, j) : s;
         if (date < from || date > to) continue;
         out.push({
-          ev, rec, date,
+          ev, rec, date, first: s, span: n,
           title: o && o.title != null ? o.title : ev.title,
           desc: o && o.desc != null ? o.desc : (ev.desc || ''),
           time: o && 'time' in o ? o.time : (ev.time || null),
