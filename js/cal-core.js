@@ -367,8 +367,8 @@
   }
 
   // ---------- 글자 크기 자동 맞춤 ----------
-  // 칸 너비보다 긴 줄은 그 줄만, 칸 높이를 넘으면 그 칸 전체를 줄인다. (인쇄용 파일에도 그대로 들어간다)
-  function fitGrid(root, minPx) {
+  // 칸 너비보다 긴 줄은 그 줄만 줄인다. vertical 을 주면(인쇄) 칸 높이를 넘을 때 그 칸 전체도 줄인다.
+  function fitGrid(root, minPx, vertical) {
     var cells = root.querySelectorAll('.cell');
     for (var c = 0; c < cells.length; c++) {
       var list = cells[c].querySelector('.evs');
@@ -395,7 +395,8 @@
           rows[i].style.fontSize = sizes[i].toFixed(2) + 'px';
         }
       }
-      for (var n = 0; n < 5; n++) {
+      // 칸 높이를 넘칠 때 칸 전체를 줄이는 것은 인쇄에서만 한다(화면에서는 그 칸만 스크롤).
+      for (var n = 0; vertical && n < 5; n++) {
         if (list.scrollHeight <= list.clientHeight + 0.5) break;
         var k = list.clientHeight / list.scrollHeight * 0.98, any = false;
         for (i = 0; i < rows.length; i++) {

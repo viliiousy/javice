@@ -374,7 +374,7 @@
   function renderSide() {
     const counts = new Map();
     for (const e of S.events.values()) counts.set(e.cat, (counts.get(e.cat) || 0) + 1);
-    $('cats').innerHTML = S.cats.map((c) => `<li style="--c:${h(c.color)}"><input type="checkbox" data-cat="${h(c.id)}"${c.on ? ' checked' : ''} aria-label="${h(c.name)} 보이기"><span class="nm" title="${h(c.name)}">${h(c.name)}</span>${c.write ? '' : '<span class="ro">읽기 전용</span>'}<span class="cnt">${c.on ? counts.get(c.id) || 0 : ''}</span><button type="button" data-edit="${h(c.id)}" aria-label="${h(c.name)} 고치기">⋯</button></li>`).join('');
+    $('cats').innerHTML = S.cats.map((c) => `<li style="--c:${h(c.color)}" class="${c.on ? '' : 'off'}"><label><input type="checkbox" data-cat="${h(c.id)}"${c.on ? ' checked' : ''}><span class="nm" title="${h(c.name)}">${h(c.name)}</span></label>${c.write ? '' : '<span class="ro">읽기 전용</span>'}<span class="cnt">${c.on ? counts.get(c.id) || 0 : ''}</span><button type="button" data-edit="${h(c.id)}" aria-label="${h(c.name)} 고치기">⋯</button></li>`).join('');
     $('optLunar').checked = !!S.set.lunar; $('optLunar').disabled = !C.lunarOK;
     $('optHol').checked = !!S.set.hol;
   }
@@ -728,7 +728,7 @@
     root.innerHTML = `<div class="paper"><div class="ph"><span class="big">${S.m}</span><span class="sub">${S.y}<i>${MONTHS[S.m - 1]}</i></span></div>` +
       '<div class="pw"><span class="sun">일<i>SUN</i></span><span>월<i>MON</i></span><span>화<i>TUE</i></span><span>수<i>WED</i></span><span>목<i>THU</i></span><span>금<i>FRI</i></span><span class="sat">토<i>SAT</i></span></div>' +
       `<div class="pg">${r.html}</div></div>`;
-    C.fitGrid(root, 5.5);
+    C.fitGrid(root, 5.5, true);
     const t = document.title; document.title = `${S.y}년 ${S.m}월`;
     window.print();
     document.title = t;

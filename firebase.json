@@ -12,17 +12,16 @@
         "type": 302
       },
       {
-        "source": "/cal",
-        "destination": "/cal.html",
-        "type": 302
-      },
-      {
         "source": "/ext",
         "destination": "/extension.html",
         "type": 302
       }
     ],
     "rewrites": [
+      {
+        "source": "/cal",
+        "destination": "/cal.html"
+      },
       {
         "source": "/api/**",
         "function": {

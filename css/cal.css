@@ -36,9 +36,13 @@ button,input,select,textarea{ font:inherit; color:inherit; }
 .mini{ border:0; background:none; color:var(--accent); font-size:12px; font-weight:600; cursor:pointer; padding:2px 0; }
 #cats{ list-style:none; margin:0; padding:0; }
 #cats li{ display:flex; align-items:center; gap:10px; min-height:36px; border-bottom:1px solid var(--line); }
-#cats input{ appearance:none; width:16px; height:16px; border-radius:50%; border:2px solid var(--c); margin:0; flex:none; cursor:pointer; transition:background .12s; }
+#cats label{ flex:1; min-width:0; display:flex; align-items:center; gap:10px; cursor:pointer; min-height:36px; }
+#cats input{ appearance:none; width:18px; height:18px; border-radius:5px; border:2px solid var(--c); margin:0; flex:none; cursor:pointer; transition:background .12s; display:grid; place-items:center; }
 #cats input:checked{ background:var(--c); }
+#cats input:checked::after{ content:''; width:9px; height:5px; border-left:2px solid #fff; border-bottom:2px solid #fff; transform:translateY(-1px) rotate(-45deg); }
+#cats li.off .nm{ color:var(--text4); }
 #cats .nm{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13.5px; }
+.side-tip{ margin:-2px 0 6px; font-size:11.5px; color:var(--text3); }
 #cats .ro{ font-size:10px; color:var(--text4); }
 #cats .cnt{ font:500 11px var(--num); color:var(--text3); }
 #cats button{ border:0; background:none; color:var(--text4); cursor:pointer; padding:4px; border-radius:6px; }
@@ -97,8 +101,8 @@ main{ flex:1; min-width:0; display:flex; flex-direction:column; padding:12px 24p
 #grid .cell:hover .add, #grid .add:focus-visible{ opacity:1; }
 #grid .add:hover{ background:var(--card2); color:var(--accent); }
 @media (hover:none){ #grid .add{ opacity:.6; } }
-#grid .evs{ flex:1; min-height:0; overflow:hidden auto; scrollbar-width:none; font-size:var(--fs); }
-#grid .evs::-webkit-scrollbar{ display:none; }
+#grid .evs{ flex:1; min-height:0; overflow:hidden auto; scrollbar-width:thin; scrollbar-color:var(--border2) transparent; font-size:var(--fs); }
+#grid .evs::-webkit-scrollbar{ width:4px; } #grid .evs::-webkit-scrollbar-thumb{ background:var(--border2); border-radius:2px; }
 #grid .ev{ display:flex; align-items:flex-start; gap:.4em; border-left:3px solid var(--c,var(--text4)); padding:.1em 0 .1em .35em; margin-top:1px; border-radius:0 4px 4px 0; cursor:pointer; }
 #grid .ev:hover{ background:var(--card2); }
 #grid .ev.ro{ cursor:default; }
