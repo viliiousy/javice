@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101113">
+  <meta name="robots" content="noindex">
+  <title>Bashy 캘린더</title>
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="css/cal.css">
+  <script>
+    // 테마는 첫 페인트 전에 — Bashy 본 화면과 같은 설정(gl_theme)을 따른다.
+    (function(){ try{ var p = localStorage.getItem('gl_theme') || 'system';
+      if (p === 'dark' || (p === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark'); }catch(e){} })();
+  </script>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <a class="brand" href="/"><img src="icons/icon-192.png" alt="" width="28" height="28"><span>Bashy</span><em>CALENDAR</em></a>
+
+    <div class="side-h"><span>캘린더</span><button type="button" class="mini" id="addCat">+ 추가</button></div>
+    <ul id="cats"></ul>
+
+    <div class="side-h"><span>보기</span></div>
+    <label class="opt"><input type="checkbox" id="optLunar"> 음력 날짜 (1일·15일)</label>
+    <label class="opt"><input type="checkbox" id="optHol"> 공휴일</label>
+
+    <div class="side-h"><span>iCal</span></div>
+    <button class="line-btn" id="btnImport" type="button">불러오기 (.ics → 구글 캘린더)</button>
+    <button class="line-btn" id="btnExport" type="button">백업 내보내기 (.ics)</button>
+    <input type="file" id="fileIn" accept=".ics,text/calendar" hidden>
+
+    <p id="note"></p>
+  </aside>
+
+  <main>
+    <header id="top">
+      <button class="icon" id="btnSide" type="button" aria-label="캘린더 목록">☰</button>
+      <h1 id="title"><span id="tm" class="num">1</span><span id="tsub"><b id="ty" class="num">2027</b><i id="ten" class="num">JANUARY</i></span></h1>
+      <div class="nav">
+        <button class="icon" id="prev" type="button" aria-label="이전 달">‹</button>
+        <button class="pill" id="todayBtn" type="button">오늘</button>
+        <button class="icon" id="next" type="button" aria-label="다음 달">›</button>
+        <input type="month" id="pick" aria-label="연월 선택">
+      </div>
+      <span id="sync" class="sync" title="구글 캘린더 동기화 상태"></span>
+      <button class="pill solid" id="btnPrint" type="button">인쇄</button>
+    </header>
+    <div id="wk"><span class="sun">일<i>SUN</i></span><span>월<i>MON</i></span><span>화<i>TUE</i></span><span>수<i>WED</i></span><span>목<i>THU</i></span><span>금<i>FRI</i></span><span class="sat">토<i>SAT</i></span></div>
+    <div id="grid"></div>
+  </main>
+</div>
+
+<!-- 구글 연결 전 화면 -->
+<div id="gate" hidden>
+  <div class="gate-card">
+    <img src="icons/icon-192.png" alt="" width="44" height="44">
+    <h2>Bashy 캘린더</h2>
+    <p id="gateMsg">구글 캘린더와 연결하면 여기서 고친 일정이 구글 캘린더에 바로 반영되고, 구글에서 고친 일정도 여기에 나타납니다.</p>
+    <button class="pill solid big" id="gateBtn" type="button">구글 캘린더 연결</button>
+    <a href="/">Bashy 로 돌아가기</a>
+  </div>
+</div>
+
+<dialog id="ed">
+  <form id="edForm" autocomplete="off">
+    <h2 id="edH">일정</h2>
+    <label class="row col">제목 <small>Enter 저장 · Shift+Enter 줄바꿈</small>
+      <textarea id="fTitle" rows="2"></textarea></label>
+    <div class="row">
+      <label>캘린더 <select id="fCat"></select></label>
+      <label>날짜 <input type="date" id="fDate"></label>
+      <label>기간(일) <input type="number" id="fDays" min="1" max="60" value="1"></label>
+    </div>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="fAllday" checked> 종일</label>
+      <label id="timeWrap">시간 <input type="time" id="fTime" value="09:00"></label>
+      <label class="chk"><input type="checkbox" id="fDone"> 완료(취소선)</label>
+    </div>
+    <div class="row">
+      <label>반복 <select id="fRep">
+        <option value="">안 함</option><option value="D">매일</option><option value="W">매주</option>
+        <option value="M">매월</option><option value="Y">매년</option><option value="L">음력 매년</option>
+      </select></label>
+      <label id="intWrap"><span id="intLabel">간격</span> <input type="number" id="fInt" min="1" max="99" value="1"></label>
+      <label class="chk" id="lastWrap"><input type="checkbox" id="fLast"> 말일 기준</label>
+      <label id="lunarWrap">음력 <span class="inl"><input type="number" id="fLm" min="1" max="12">월 <input type="number" id="fLd" min="1" max="30">일</span></label>
+      <label id="untilWrap">종료일 <input type="date" id="fUntil"></label>
+    </div>
+    <p class="hint" id="repHint"></p>
+    <label class="row col">메모 <textarea id="fDesc" rows="2"></textarea></label>
+    <div class="actions">
+      <span class="order" id="orderWrap">순서 <button type="button" class="icon" id="fUp" aria-label="위로">▲</button><button type="button" class="icon" id="fDown" aria-label="아래로">▼</button></span>
+      <button type="button" class="pill danger" id="fDel">삭제</button>
+      <span class="grow"></span>
+      <button type="button" class="pill" id="fCancel">취소</button>
+      <button type="submit" class="pill solid">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="catDlg">
+  <form id="catForm" autocomplete="off">
+    <h2 id="catH">캘린더</h2>
+    <label class="row col">이름 <input type="text" id="cName" maxlength="60"></label>
+    <div class="row col">색 <div id="swatches"></div></div>
+    <p class="hint">구글 캘린더의 캘린더 이름·색이 함께 바뀝니다. 삭제는 구글 캘린더 설정에서 할 수 있습니다.</p>
+    <div class="actions"><span class="grow"></span>
+      <button type="button" class="pill" id="cCancel">취소</button>
+      <button type="submit" class="pill solid">저장</button></div>
+  </form>
+</dialog>
+
+<dialog id="impDlg">
+  <form id="impForm" autocomplete="off">
+    <h2>iCal 불러오기</h2>
+    <p id="impInfo"></p>
+    <label class="row col">넣을 구글 캘린더 <select id="impCat"></select></label>
+    <label class="row col" id="impNewWrap">새 캘린더 이름 <input type="text" id="impNew" maxlength="60"></label>
+    <p class="hint">일정이 구글 캘린더에 실제로 만들어집니다. 이미 불러온 일정은 건너뜁니다.</p>
+    <div class="actions"><span class="grow"></span>
+      <button type="button" class="pill" id="impCancel">취소</button>
+      <button type="submit" class="pill solid">구글 캘린더에 넣기</button></div>
+  </form>
+</dialog>
+
+<dialog id="askDlg"><p id="askMsg"></p><div class="actions wrap" id="askBtns"></div></dialog>
+<div id="toast" role="status"></div>
+<div id="printRoot" aria-hidden="true"></div>
+
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="js/config.js"></script>
+<script src="js/cal-core.js"></script>
+<script src="js/cal-page.js"></script>
+</body>
+</html>
