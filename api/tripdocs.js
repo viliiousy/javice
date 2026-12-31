@@ -76,6 +76,14 @@ module.exports = async (req, res) => {
       await put(`/docs/${b.who}/${b.kind}`, 'PUT', b.data);
       res.status(200).json({ ok: true }); return;
     }
+    if (b.op === 'purge') {   // 여행이 끝나 모든 저장 데이터를 지운다(잠금 서류·비밀번호·토큰·준비물 목록)
+      if (!(await tokenOk(b.token))) { res.status(401).json({ error: '비밀번호를 다시 입력해 주세요' }); return; }
+      for (const path of ['/trip_shared/kyushu2612', BASE]) {
+        const r = await fbFetch(`${path}.json`, { method: 'DELETE' });
+        if (!r.ok) throw new Error('RTDB ' + r.status);
+      }
+      res.status(200).json({ ok: true }); return;
+    }
     res.status(400).json({ error: '모르는 요청' });
   } catch (e) {
     console.error('[tripdocs]', e);
